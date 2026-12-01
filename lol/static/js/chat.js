@@ -461,7 +461,7 @@
             return `<button class="media-image" type="button" data-lightbox="${url}" data-name="${name}" aria-label="Open photo ${name}"><img src="${url}" alt="${name}" loading="lazy"></button>`;
         }
         if (message.kind === "video") {
-            return `<video class="media-video" src="${url}" controls preload="metadata" playsinline aria-label="Video ${name}"></video>`;
+            return `<div class="media-video-wrap"><video class="media-video" src="${url}" controls preload="metadata" playsinline aria-label="Video ${name}"></video></div>`;
         }
         if (message.kind === "voice") {
             return `<div class="voice" data-voice="${url}" data-duration="${Number(media.duration) || 0}"><button class="voice-play" type="button" aria-label="Play voice message"><span class="v-play">▶</span><span class="v-pause">❚❚</span></button><div class="voice-track" role="progressbar" aria-label="Voice message progress"><i></i></div><span class="voice-time">${clockText(media.duration)}</span></div>`;
@@ -660,48 +660,98 @@
         if (label) label.textContent = clockText(seconds > 0 ? seconds : total);
     }
 
+       const VOICE_RETRY = [800, 2000, 5000];
+
+    function setVoiceState(el, state) {
+        el.classList.remove("is-playing", "is-loading", "is-error");
+        if (state) el.classList.add(`is-${state}`);
+        const button = el.querySelector(".voice-play");
+        if (button) {
+            button.setAttribute("aria-label",
+                state === "playing" ? "Pause voice message"
+                    : state === "error" ? "Try playing again"
+                        : state === "loading" ? "Loading, tap to cancel"
+                            : "Play voice message");
+        }
+    }
+
     function stopVoice() {
         if (!voice) return;
-        voice.audio.pause();
-        voice.el.classList.remove("is-playing");
-        paintVoice(voice.el, 0, voice.total);
+        const current = voice;
         voice = null;
+        window.clearTimeout(current.retryTimer);
+        current.audio.onerror = null;          // stopping must not look like a failure
+        current.audio.onpause = null;
+        current.audio.pause();
+        current.audio.removeAttribute("src");
+        current.audio.load();
+        setVoiceState(current.el, "");
+        paintVoice(current.el, 0, current.total);
+    }
+
+    function startVoice(el) {
+        stopVoice();
+        const base = el.dataset.voice;
+        const total = Number(el.dataset.duration) || 0;
+        const audio = new Audio();
+        audio.preload = "auto";
+        const current = { audio, el, total, tries: 0, retryTimer: 0 };
+        voice = current;
+
+        const load = (fresh) => {
+            audio.src = fresh ? `${base}${base.includes("?") ? "&" : "?"}r=${Date.now()}` : base;
+        };
+        const play = () => {
+            audio.play().catch((error) => {
+                // a pause or a second tap interrupts a pending play: that is not a failure
+                if (voice !== current || error?.name === "AbortError") return;
+                if (error?.name === "NotAllowedError") setVoiceState(el, "");
+            });
+        };
+
+        audio.ontimeupdate = () => {
+            const length = Number.isFinite(audio.duration) && audio.duration > 0 ? audio.duration : total;
+            paintVoice(el, audio.currentTime, length);
+        };
+        audio.onplaying = () => { current.tries = 0; setVoiceState(el, "playing"); };
+        audio.onwaiting = () => { if (!audio.paused && voice === current) setVoiceState(el, "loading"); };
+        audio.onpause = () => { if (voice === current && !audio.ended) setVoiceState(el, ""); };
+        audio.onended = () => {
+            setVoiceState(el, "");
+            paintVoice(el, 0, total);
+            if (voice === current) voice = null;
+        };
+        audio.onerror = () => {
+            if (voice !== current) return;
+            if (current.tries < VOICE_RETRY.length) {
+                const delay = VOICE_RETRY[current.tries];
+                current.tries += 1;
+                setVoiceState(el, "loading");
+                current.retryTimer = window.setTimeout(() => {
+                    if (voice !== current) return;
+                    load(true);                  // a fresh request, not the cached one
+                    play();
+                }, delay);
+                return;
+            }
+            voice = null;
+            setVoiceState(el, "error");
+            showToast("Couldn’t play that voice message. Tap play to try again.");
+        };
+
+        setVoiceState(el, "loading");
+        load(false);
+        play();
     }
 
     function toggleVoice(el) {
         if (voice && voice.el === el) {
-            if (voice.audio.paused) {
-                voice.audio.play().catch(() => { /* ignore */ });
-                el.classList.add("is-playing");
-            } else {
-                voice.audio.pause();
-                el.classList.remove("is-playing");
-            }
+            if (el.classList.contains("is-loading")) { stopVoice(); return; }   // tap again to cancel
+            if (voice.audio.paused) voice.audio.play().catch(() => { /* ignore */ });
+            else voice.audio.pause();
             return;
         }
-        stopVoice();
-        const total = Number(el.dataset.duration) || 0;
-        const audio = new Audio(el.dataset.voice);
-        const current = { audio, el, total };
-        voice = current;
-        audio.addEventListener("timeupdate", () => {
-            const length = Number.isFinite(audio.duration) && audio.duration > 0 ? audio.duration : total;
-            paintVoice(el, audio.currentTime, length);
-        });
-        audio.addEventListener("ended", () => {
-            el.classList.remove("is-playing");
-            paintVoice(el, 0, total);
-            if (voice === current) voice = null;
-        });
-        audio.addEventListener("error", () => {
-            el.classList.remove("is-playing");
-            showToast("Couldn’t play that voice message.");
-            if (voice === current) voice = null;
-        });
-        audio.play().then(() => el.classList.add("is-playing")).catch(() => {
-            showToast("Couldn’t play that voice message.");
-            if (voice === current) voice = null;
-        });
+        startVoice(el);
     }
 
     function seekVoice(track, event) {
@@ -710,25 +760,9 @@
         const length = Number.isFinite(voice.audio.duration) && voice.audio.duration > 0 ? voice.audio.duration : voice.total;
         if (!length) return;
         const box = track.getBoundingClientRect();
-        voice.audio.currentTime = clamp((event.clientX - box.left) / box.width, 0, 1) * length;
-    }
-
-    /* ---------- Photo viewer ---------- */
-
-    function openLightbox(url, name) {
-        const dlg = document.createElement("dialog");
-        dlg.className = "lightbox";
-        dlg.innerHTML = '<button type="button" class="lightbox-close" aria-label="Close photo"></button><a class="lightbox-save">Save</a><img alt="">'
-        const image = dlg.querySelector("img");
-        image.src = url;
-        image.alt = name || "Photo";
-        const save = dlg.querySelector(".lightbox-save");
-        save.href = `${url}?download=1`;
-        save.download = name || "photo";
-        dlg.addEventListener("click", (event) => { if (!event.target.closest(".lightbox-save")) dlg.close(); });
-        dlg.addEventListener("close", () => dlg.remove());
-        document.body.append(dlg);
-        dlg.showModal();
+        try {
+            voice.audio.currentTime = clamp((event.clientX - box.left) / box.width, 0, 1) * length;
+        } catch { /* not ready yet */ }
     }
 
     /* ---------- Loading states ---------- */
@@ -1666,10 +1700,133 @@
             }
             return;
         }
-        const row = event.target.closest(".message-bubble")?.closest(".message-row");
-        if (!row || !row.dataset.messageId || row.querySelector(".is-deleted")) return; // unsent or deleted messages have no menu
+            });
+
+    /* ---------- Press and hold a message to react (a plain tap does nothing) ---------- */
+
+    const HOLD_MS = 450;
+    let hold = null;
+    let lastPressAt = 0;
+
+    const pressTarget = (event) => {
+        const bubble = event.target.closest(".message-bubble");
+        if (!bubble || bubble.classList.contains("is-deleted")) return null;
+        if (event.target.closest("p a, video, .voice-track, .reaction-chip, .message-action")) return null;
+        const row = bubble.closest(".message-row");
+        return row && row.dataset.messageId ? row : null;
+    };
+
+    function cancelHold() {
+        if (!hold) return;
+        window.clearTimeout(hold.timer);
+        hold.row.classList.remove("is-pressing");
+        hold = null;
+    }
+
+    function fireHold() {
+        if (!hold) return;
+        const { row, x, y } = hold;
+        cancelHold();
+        if (swipe?.active) return;                 // a swipe means reply, not react
+        lastPressAt = performance.now();
+        navigator.vibrate?.(12);
+        openEmojiPicker("reaction", row.dataset.messageId, { x, y });
+    }
+
+    stream.addEventListener("pointerdown", (event) => {
+        if (event.button !== 0) return;
+        const row = pressTarget(event);
+        if (!row) return;
+        cancelHold();
+        hold = { row, id: event.pointerId, x: event.clientX, y: event.clientY, timer: window.setTimeout(fireHold, HOLD_MS) };
+        row.classList.add("is-pressing");
+    });
+    stream.addEventListener("pointermove", (event) => {
+        if (hold && event.pointerId === hold.id && Math.hypot(event.clientX - hold.x, event.clientY - hold.y) > 8) cancelHold();
+    });
+    ["pointerup", "pointercancel", "pointerleave"].forEach((name) =>
+        stream.addEventListener(name, (event) => { if (hold && event.pointerId === hold.id) cancelHold(); }));
+    history.addEventListener("scroll", cancelHold, { passive: true });
+
+    // desktop: right-click opens the same wheel. Touch screens fire this after a long press too, so skip repeats.
+    stream.addEventListener("contextmenu", (event) => {
+        const row = pressTarget(event);
+        if (!row) return;                          // text links and videos keep the browser's own menu
+        event.preventDefault();
+        if (performance.now() - lastPressAt < 900 || !emojiPicker.hidden) return;
+        lastPressAt = performance.now();
         openEmojiPicker("reaction", row.dataset.messageId, { x: event.clientX, y: event.clientY });
     });
+
+    // the tap that ends a long press must not also open a photo, a link and so on
+    stream.addEventListener("click", (event) => {
+        if (performance.now() - lastPressAt < 700) {
+            event.preventDefault();
+            event.stopImmediatePropagation();
+            return;
+        }
+        const failed = event.target.closest(".media-image.is-failed, .media-video-wrap.is-failed");
+        if (failed) {
+            event.preventDefault();
+            event.stopImmediatePropagation();
+            retryMedia(failed);
+        }
+    }, true);
+
+    /* ---------- Pictures and videos that heal themselves ---------- */
+
+    const MEDIA_RETRY = [1500, 4000, 9000, 20000];
+
+    function reloadMedia(el) {
+        if (!el.dataset.src0) el.dataset.src0 = el.getAttribute("src");
+        const base = el.dataset.src0;
+        el.src = `${base}${base.includes("?") ? "&" : "?"}r=${Date.now()}`;   // a fresh request, not the cached one
+        if (el.tagName === "VIDEO") el.load();
+    }
+
+    function healMedia(el) {
+        const tries = Number(el.dataset.tries || 0);
+        if (tries >= MEDIA_RETRY.length) {
+            el.classList.add("is-failed");
+            el.closest(".media-image, .media-video-wrap")?.classList.add("is-failed");
+            return;
+        }
+        el.dataset.tries = String(tries + 1);
+        window.setTimeout(() => { if (el.isConnected && !el.classList.contains("is-failed")) reloadMedia(el); }, MEDIA_RETRY[tries]);
+    }
+
+    function retryMedia(holder) {
+        const el = holder.querySelector("img, video");
+        holder.classList.remove("is-failed");
+        if (!el) return;
+        el.classList.remove("is-failed");
+        el.dataset.tries = "0";
+        reloadMedia(el);
+    }
+
+    function resetMedia(el) {
+        if (!el?.tagName || !["IMG", "VIDEO"].includes(el.tagName)) return;
+        el.dataset.tries = "0";
+        el.classList.remove("is-failed");
+        el.closest(".media-image, .media-video-wrap")?.classList.remove("is-failed");
+    }
+
+    function reviveMedia() {
+        stream.querySelectorAll(".media-image.is-failed, .media-video-wrap.is-failed").forEach(retryMedia);
+        stream.querySelectorAll("img").forEach((img) => {
+            if (img.getAttribute("src") && img.complete && img.naturalWidth === 0 && !img.classList.contains("is-failed")) reloadMedia(img);
+        });
+    }
+
+    stream.addEventListener("error", (event) => {
+        const el = event.target;
+        if (el?.tagName && ["IMG", "VIDEO"].includes(el.tagName) && el.closest(".message-bubble")) healMedia(el);
+    }, true);
+    stream.addEventListener("load", (event) => resetMedia(event.target), true);
+    stream.addEventListener("loadedmetadata", (event) => resetMedia(event.target), true);
+    window.addEventListener("online", reviveMedia);
+    document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") reviveMedia(); });
+    socket?.on("connect", reviveMedia);
     // photos load after the page scrolls: keep the bottom in view if you were at the bottom
     stream.addEventListener("load", (event) => {
         if (event.target.tagName === "IMG" && stickBottom) history.scrollTop = history.scrollHeight;
@@ -1681,7 +1838,8 @@
 
     document.addEventListener("click", (event) => {
         if (emojiPicker.hidden) return;
-        if (event.target.closest("#emoji-picker, #emoji-toggle, [data-action='react'], .message-bubble")) return;
+        if (performance.now() - lastPressAt < 700) return;       // the click that follows a long press
+        if (event.target.closest("#emoji-picker, #emoji-toggle, [data-action='react']")) return;
         closeEmojiPicker();
     });
     window.addEventListener("resize", () => {

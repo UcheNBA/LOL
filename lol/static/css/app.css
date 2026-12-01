@@ -3661,3 +3661,71 @@ html.lol-splashing { overflow: hidden; }
     .reply-bar, .upload-bar { margin: 0 10px 8px; }
     .message-action { width: 36px; height: 34px; }
 }
+
+/* ================= App feel: hold to react, no zoom, self-healing media ================= */
+
+html {
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+    touch-action: pan-x pan-y;          /* scrolling only: no pinch, no double-tap zoom */
+}
+body.messenger-page { overscroll-behavior: none; }
+
+/* touch screens: no sticky hover toolbar and no text-selection pop-up while holding */
+@media (hover: none) { .message-actions { display: none !important; } }
+@media (pointer: coarse) {
+    .message-bubble, .chat-row {
+        -webkit-user-select: none;
+        user-select: none;
+        -webkit-touch-callout: none;
+    }
+}
+
+/* iPhones zoom into any field smaller than 16px */
+@media (max-width: 820px) {
+    input, textarea, select { font-size: 16px !important; }
+}
+
+/* feedback while the finger is held down on a message */
+.message-row .message-bubble { transition: transform .15s ease; }
+.message-row.is-pressing .message-bubble {
+    transform: scale(.975);
+    transition: transform .45s cubic-bezier(.2, .8, .2, 1);
+}
+
+/* voice notes: loading and error states */
+@keyframes lol-spin { to { transform: rotate(360deg); } }
+.voice.is-loading .v-play,
+.voice.is-loading .v-pause { display: none; }
+.voice.is-loading .voice-play::after {
+    content: "";
+    width: 18px;
+    height: 18px;
+    border: 2px solid rgba(255, 255, 255, .4);
+    border-top-color: #fff;
+    border-radius: 50%;
+    animation: lol-spin .7s linear infinite;
+}
+.voice.is-error .voice-play { background: #e5484d; }
+
+/* pictures and videos that could not load */
+.media-video-wrap { display: block; border-radius: 6px; overflow: hidden; }
+.media-image.is-failed,
+.media-video-wrap.is-failed {
+    display: grid;
+    place-items: center;
+    width: min(280px, 64vw);
+    height: 150px;
+    background: var(--surface-soft);
+    cursor: pointer;
+}
+.media-image.is-failed img,
+.media-video-wrap.is-failed video { display: none; }
+.media-image.is-failed::after,
+.media-video-wrap.is-failed::after {
+    content: "Couldn’t load. Tap to retry";
+    padding: 0 14px;
+    color: var(--muted);
+    font-size: 13px;
+    text-align: center;
+}

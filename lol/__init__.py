@@ -22,8 +22,23 @@ def create_app(test_config=None):
         database_url = database_url.replace(
             "postgresql://", "postgresql+psycopg://", 1)
 
-    engine_options = {"connect_args": {"timeout": 30}
-                      } if database_url.startswith("sqlite:") else {}
+    if database_url.startswith("sqlite:"):
+        engine_options = {"connect_args": {"timeout": 30}}
+    else:
+        engine_options = {
+            "pool_pre_ping": True,    # test a connection before using it (Render drops idle ones)
+            "pool_recycle": 280,      # replace connections before the server closes them
+            "pool_size": 10,
+            "max_overflow": 15,
+            "pool_timeout": 30,
+            "connect_args": {
+                "connect_timeout": 10,
+                "keepalives": 1,
+                "keepalives_idle": 30,
+                "keepalives_interval": 10,
+                "keepalives_count": 5,
+            },
+        }
     app.config.from_mapping(
         SECRET_KEY=os.environ.get("SECRET_KEY") or secrets.token_urlsafe(32),
         SQLALCHEMY_DATABASE_URI=database_url,
@@ -81,6 +96,10 @@ def create_app(test_config=None):
     @app.errorhandler(413)
     def too_large(error):
         return jsonify({"ok": False, "error": "That file is too big. The limit is 25 MB."}), 413
+
+    @app.get("/healthz")
+    def healthz():
+        return jsonify({"ok": True})
 
     from .auth import auth_bp
     from .main import main_bp
