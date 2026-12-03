@@ -127,10 +127,20 @@ _r2 = {"checked": False, "client": None, "bucket": None}
 def r2_client():
     if not _r2["checked"]:
         _r2["checked"] = True
-        account = os.environ.get("R2_ACCOUNT_ID")
-        key = os.environ.get("R2_ACCESS_KEY_ID")
-        secret = os.environ.get("R2_SECRET_ACCESS_KEY")
-        bucket = os.environ.get("R2_BUCKET")
+        account = (os.environ.get("R2_ACCOUNT_ID")
+                   or os.environ.get("CLOUDFLARE_ACCOUNT_ID")
+                   or os.environ.get("CLOUDFLARE_R2_ACCOUNT_ID"))
+        key = (os.environ.get("R2_ACCESS_KEY_ID")
+               or os.environ.get("CLOUDFLARE_R2_ACCESS_KEY_ID")
+               or os.environ.get("CLOUDFLARE_ACCESS_KEY_ID"))
+        secret = (os.environ.get("R2_SECRET_ACCESS_KEY")
+                  or os.environ.get("CLOUDFLARE_R2_SECRET_ACCESS_KEY")
+                  or os.environ.get("CLOUDFLARE_SECRET_ACCESS_KEY"))
+        bucket = (os.environ.get("R2_BUCKET")
+                  or os.environ.get("R2_BUCKET_NAME")
+                  or os.environ.get("CLOUDFLARE_R2_BUCKET_NAME")
+                  or os.environ.get("CLOUDFLARE_R2_BUCKET")
+                  or os.environ.get("CLOUDFLARE_BUCKET_NAME"))
         if boto3 and account and key and secret and bucket:
             _r2["client"] = boto3.client(
                 "s3",
@@ -291,11 +301,17 @@ def upload(chat_id):
         return failure("Couldn’t store that file right now. Please try again.", 502)
     if (current_app.config["MEDIA_STORAGE_REQUIRED"]
             and not (cloud_available or r2_available)):
-        provider = ("Cloudinary or Cloudflare R2" if kind == "image"
-                    else "Cloudflare R2")
+        if kind == "image":
+            message = (
+                "Persistent photo storage isn’t configured. Set Cloudinary "
+                "credentials or all Cloudflare R2 settings in Render.")
+        else:
+            message = (
+                "Persistent media storage isn’t configured. Set the "
+                "Cloudflare R2 account ID, access key, secret key, and bucket "
+                "in Render.")
         return failure(
-            f"Persistent media storage isn’t configured. Set up {provider}.",
-            503)
+            message, 503)
 
     try:
         if kind == "image" and cloud_available:

@@ -1,5 +1,6 @@
 import io
 from datetime import timedelta
+from types import SimpleNamespace
 
 import pytest
 
@@ -388,7 +389,7 @@ def test_chat_without_remote_storage_rejects_media_upload(
         content_type="multipart/form-data",
     )
     assert response.status_code == 503
-    assert "Persistent media storage" in response.json["error"]
+    assert "Persistent photo storage" in response.json["error"]
     assert list(tmp_path.iterdir()) == []
 
 
@@ -424,3 +425,38 @@ def test_group_with_saved_media_cannot_be_deleted_by_last_member(app, users):
         message = db.session.scalar(db.select(Message).where(
             Message.client_id == "group-saved-media"))
         assert message.media_url == "cld|image|persistent/photo|png"
+
+
+def test_r2_reads_cloudflare_prefixed_environment_variables(monkeypatch):
+    variables = {
+        "CLOUDFLARE_ACCOUNT_ID": "account-id",
+        "CLOUDFLARE_R2_ACCESS_KEY_ID": "access-key",
+        "CLOUDFLARE_R2_SECRET_ACCESS_KEY": "secret-key",
+        "CLOUDFLARE_R2_BUCKET_NAME": "bucket-name",
+    }
+    for primary, alternate in (
+            ("R2_ACCOUNT_ID", "CLOUDFLARE_ACCOUNT_ID"),
+            ("R2_ACCESS_KEY_ID", "CLOUDFLARE_R2_ACCESS_KEY_ID"),
+            ("R2_SECRET_ACCESS_KEY", "CLOUDFLARE_R2_SECRET_ACCESS_KEY"),
+            ("R2_BUCKET", "CLOUDFLARE_R2_BUCKET_NAME")):
+        monkeypatch.delenv(primary, raising=False)
+        monkeypatch.setenv(alternate, variables[alternate])
+    client = object()
+    options = {}
+
+    def create_client(*args, **kwargs):
+        options.update(kwargs)
+        return client
+
+    monkeypatch.setattr(
+        media_module, "_r2",
+        {"checked": False, "client": None, "bucket": None})
+    monkeypatch.setattr(
+        media_module, "boto3", SimpleNamespace(client=create_client))
+    monkeypatch.setattr(
+        media_module, "BotoConfig", lambda **kwargs: kwargs)
+
+    assert media_module.r2_client() is client
+    assert media_module._r2["bucket"] == "bucket-name"
+    assert options["endpoint_url"] == (
+        "https://account-id.r2.cloudflarestorage.com")
