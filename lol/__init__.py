@@ -62,6 +62,8 @@ def create_app(test_config=None):
             "RATELIMIT_STORAGE_URI", "memory://"),
         # uploads: 25 MB files (a little extra room for the form data)
         MAX_CONTENT_LENGTH=26 * 1024 * 1024,
+        MEDIA_STORAGE_REQUIRED=os.environ.get(
+            "MEDIA_STORAGE_REQUIRED", "1") == "1",
         UPLOAD_DIR=os.environ.get("UPLOAD_DIR")
         or os.path.join(app.instance_path, "uploads"),
     )

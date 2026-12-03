@@ -293,6 +293,9 @@ def remove_member(chat_id, user_id):
         # the last person left: the group goes away completely
         messages = db.session.scalars(
             select(Message).where(Message.chat_id == chat_id)).all()
+        if any(message.media_url for message in messages):
+            return json_error(
+                "This group has saved media and can’t be deleted.", 409)
         remove_media_files(messages)
         delete_dependents([message.id for message in messages])
         db.session.delete(chat)

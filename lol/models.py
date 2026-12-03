@@ -5,6 +5,8 @@ from werkzeug.security import check_password_hash, generate_password_hash
 
 from .extensions import db
 
+MEDIA_KINDS = ("image", "video", "voice", "file")
+
 
 def utcnow():
     return datetime.now(timezone.utc)
@@ -92,11 +94,11 @@ class Message(db.Model):
         "chat.id", ondelete="CASCADE"), nullable=False)
     sender_id = db.Column(db.Integer, db.ForeignKey(
         "user.id", ondelete="SET NULL"))
-    # text | image | voice | file | system
+    # text | image | video | voice | file | system
     kind = db.Column(db.String(16), nullable=False,
                      default="text", server_default="text")
     body = db.Column(db.String(4000), nullable=False)
-    media_url = db.Column(db.String(2048))      # stored file name on disk
+    media_url = db.Column(db.String(2048))      # private cloud key or local name
     media_name = db.Column(db.String(255))      # name shown to people
     media_size = db.Column(db.Integer)
     media_duration = db.Column(db.Integer)      # seconds, voice notes

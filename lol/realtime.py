@@ -11,7 +11,7 @@ from .chat_service import member_for, message_payload
 from .extensions import db
 from .media import remove_media_files
 from .models import (Chat, ChatMember, Message, MessageHidden, MessageStar,
-                     MessageStatus, Reaction, User, utcnow)
+                     MessageStatus, MEDIA_KINDS, Reaction, User, utcnow)
 from .presence import connect_socket, disconnect_socket
 
 _send_times = defaultdict(deque)
@@ -299,6 +299,8 @@ def register_socket_handlers(socketio):
             return fail("Message not found.")
         if message.kind == "system":
             return fail("Notices can’t be deleted.")
+        if message.kind in MEDIA_KINDS:
+            return fail("Media messages are kept permanently and can’t be deleted.")
 
         if payload.get("scope") == "everyone":
             if message.sender_id != current_user.id:

@@ -4,7 +4,7 @@ LOL is a responsive, WhatsApp-inspired messaging app built with Flask, Flask-Soc
 
 ## Project plan and schema
 
-The ordered milestones and database design are documented in [docs/PLAN_AND_SCHEMA.md](docs/PLAN_AND_SCHEMA.md). Features 5–11 are intentionally deferred until this first slice has been tested: typing/presence, groups, Cloudinary media, message actions, emoji/reactions, web push, and settings/block/delete-account.
+The ordered milestones and database design are documented in [docs/PLAN_AND_SCHEMA.md](docs/PLAN_AND_SCHEMA.md). Private media uploads use Cloudinary for photos and Cloudflare R2 for videos, voice notes, and files. Message records and storage references are saved in the database; media bytes remain in durable object storage rather than database rows.
 
 ## Run locally
 
@@ -62,6 +62,9 @@ Tests cover password hashing and account flows, profile editing, direct-chat cre
 | `MAIL_USERNAME` / `MAIL_PASSWORD` | SMTP credentials. | unset |
 | `MAIL_DEFAULT_SENDER` | Verified sender address for reset email. | `LOL <noreply@example.com>` |
 | `RATELIMIT_STORAGE_URI` | Flask-Limiter storage URI. Use Redis for shared production limits. | `memory://` |
+| `MEDIA_STORAGE_REQUIRED` | Reject uploads unless a configured durable provider can store them. | `1`; set to `0` only for local disk uploads |
+| `CLOUDINARY_CLOUD_NAME` / `CLOUDINARY_API_KEY` / `CLOUDINARY_API_SECRET` | Private Cloudinary storage for photos. | unset |
+| `R2_ACCOUNT_ID` / `R2_ACCESS_KEY_ID` / `R2_SECRET_ACCESS_KEY` / `R2_BUCKET` | Private Cloudflare R2 storage for videos, voice notes, files, and fallback photos. | unset |
 | `DEMO_PASSWORD` | Optional seed password; when omitted, `seed.py` prompts securely. | unset |
 
 Copy `.env.example` to `.env`; the app loads it on startup. Never commit `.env` or use development secrets in production.
@@ -73,8 +76,9 @@ Copy `.env.example` to `.env`; the app loads it on startup. Never commit `.env` 
 3. Set the start command to `gunicorn --worker-class gthread --workers 1 --threads 100 run:app`.
 4. Add a Render PostgreSQL database and set `DATABASE_URL` to its **internal** connection string. The app translates Render's legacy `postgres://` URL form when necessary.
 5. Add a high-entropy `SECRET_KEY`, set `SESSION_COOKIE_SECURE=1`, configure SMTP variables, and set `RATELIMIT_STORAGE_URI` to a Redis URL for shared rate-limit state.
-6. Deploy. Schema tables are created automatically when the app starts. Use a persistent Render PostgreSQL database; the local SQLite file is not appropriate for ephemeral production disks.
-7. After deployment, run `python seed.py` from a one-off shell only when demo data is specifically wanted. Do not seed public accounts for a real deployment.
+6. Configure durable media storage before accepting uploads. Set `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, and `R2_BUCKET` for Cloudflare R2; set `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, and `CLOUDINARY_API_SECRET` for Cloudinary photo uploads. With R2 configured, photos can also use R2 if Cloudinary is unavailable. Keep both services' objects private and do not configure automatic object expiration. `MEDIA_STORAGE_REQUIRED` defaults to `1`, so uploads fail clearly instead of silently landing on ephemeral server disk.
+7. Deploy. Schema tables are created automatically when the app starts. Use a persistent Render PostgreSQL database; the local SQLite file is not appropriate for ephemeral production disks.
+8. After deployment, run `python seed.py` from a one-off shell only when demo data is specifically wanted. Do not seed public accounts for a real deployment.
 
 This Socket.IO deployment uses one Gunicorn worker; multiple workers require a shared Socket.IO message queue (for example Redis) and coordinated rate-limit storage. For production database evolution, introduce Alembic migrations before changing deployed schemas; `create_all()` creates missing tables but does not migrate existing ones.
 
@@ -85,5 +89,6 @@ This Socket.IO deployment uses one Gunicorn worker; multiple workers require a s
 - Login/register and password-reset requests are rate-limited; message sends are limited per authenticated user.
 - HTTP and Socket.IO chat access require membership. Socket message IDs are unique to make reconnect retries safe.
 - The browser keeps a bounded pending-message outbox in local storage and retries it after Socket.IO reconnects. Avoid shared/public devices if browser storage is not appropriate.
-- Photo profile fields currently accept an HTTP(S) URL. Cloudinary uploads are deferred to the media milestone.
+- Media message metadata and private object keys are stored in the app database; the media itself is stored in Cloudinary/R2, since keeping large binary files in SQL rows is inefficient. Media messages do not inherit chat disappearing timers and cannot be deleted from chat. Keep the database and storage bucket active and configure backups; no hosting provider can guarantee access if an account or bucket is removed.
+- Photo profile fields currently accept an HTTP(S) URL.
 - WebSocket operation is same-origin. Configure HTTPS at the Render service and keep secrets only in environment variables.

@@ -1,10 +1,14 @@
+import io
+from datetime import timedelta
+
 import pytest
 
 from lol import create_app, socketio
 from lol.extensions import db
-from lol.models import Chat, ChatMember, Message, MessageStatus, User
+from lol.models import Chat, ChatMember, Message, MessageStatus, User, utcnow
 from lol.models import Reaction
 from lol.presence import is_online
+from lol import media as media_module
 
 
 @pytest.fixture()
@@ -274,3 +278,149 @@ def test_disconnect_records_last_seen(app, users):
     with app.app_context():
         user = db.session.get(User, user_id)
         assert user.last_seen_at is not None
+
+
+@pytest.mark.parametrize(
+    ("kind", "filename", "content", "stored"),
+    [
+        ("image", "photo.png", b"\x89PNG\r\n\x1a\n" + b"\x00" * 8,
+         "cld|image|persistent/photo|png"),
+        ("video", "clip.mp4", b"\x00\x00\x00\x18ftypisom",
+         "r2|chat/1/persistent.mp4"),
+        ("voice", "voice.webm", b"voice bytes",
+         "r2|chat/1/persistent.webm"),
+    ],
+)
+def test_media_uploads_are_persistent_and_ignore_disappearing_timers(
+        app, users, monkeypatch, kind, filename, content, stored):
+    _, second_id, _ = users
+    app.config["MEDIA_STORAGE_REQUIRED"] = True
+    client = signed_in_client(app, "first_user")
+    chat_id = client.post(
+        "/api/chats", json={"user_id": second_id}).json["chat_id"]
+    with app.app_context():
+        chat = db.session.get(Chat, chat_id)
+        chat.disappear_seconds = 86400
+        db.session.commit()
+
+    monkeypatch.setattr(media_module, "cloud_ready", lambda: True)
+    monkeypatch.setattr(media_module, "r2_client", lambda: object())
+    monkeypatch.setattr(
+        media_module, "store_picture_in_cloud", lambda file: stored)
+    monkeypatch.setattr(
+        media_module, "store_in_r2",
+        lambda file, chat_id, kind, ext: stored)
+    monkeypatch.setattr(
+        media_module, "signed_cloud_url",
+        lambda stored, download=False: "https://assets.example/photo")
+    monkeypatch.setattr(
+        media_module, "signed_r2_url",
+        lambda stored, message, download=False: "https://assets.example/media")
+
+    response = client.post(
+        f"/api/chats/{chat_id}/upload",
+        data={
+            "file": (io.BytesIO(content), filename),
+            "client_id": f"persistent-{kind}",
+            "kind": kind,
+            "duration": "4",
+            "body": "Saved media",
+        },
+        content_type="multipart/form-data",
+    )
+    assert response.status_code == 200, response.json
+    message_id = response.json["message"]["id"]
+
+    with app.app_context():
+        message = db.session.get(Message, message_id)
+        assert message.kind == kind
+        assert message.media_url == stored
+        assert message.media_name == filename
+        assert message.expires_at is None
+        message.expires_at = utcnow() - timedelta(days=1)
+        db.session.commit()
+
+    # A legacy/incorrect expiry must not hide or purge a saved media message.
+    history = client.get(f"/api/chats/{chat_id}/messages")
+    saved = next(row for row in history.json["messages"]
+                 if row["id"] == message_id)
+    assert saved["expires_at"] is None
+    media_response = client.get(f"/api/messages/{message_id}/media")
+    assert media_response.status_code == 302
+    assert media_response.location.startswith("https://assets.example/")
+    with app.app_context():
+        assert media_module.purge_expired() == 0
+        assert db.session.get(Message, message_id).media_url == stored
+
+    socket_client = socketio.test_client(app, flask_test_client=client)
+    deleted = socket_client.emit("message:delete", {
+        "message_id": message_id, "scope": "everyone",
+    }, callback=True)
+    hidden = socket_client.emit("message:delete", {
+        "message_id": message_id, "scope": "me",
+    }, callback=True)
+    assert not deleted["ok"]
+    assert not hidden["ok"]
+    with app.app_context():
+        message = db.session.get(Message, message_id)
+        assert message.deleted_at is None
+        assert message.media_url == stored
+    socket_client.disconnect()
+
+
+def test_chat_without_remote_storage_rejects_media_upload(
+        app, users, monkeypatch, tmp_path):
+    _, second_id, _ = users
+    app.config["MEDIA_STORAGE_REQUIRED"] = True
+    app.config["UPLOAD_DIR"] = str(tmp_path)
+    client = signed_in_client(app, "first_user")
+    chat_id = client.post(
+        "/api/chats", json={"user_id": second_id}).json["chat_id"]
+    monkeypatch.setattr(media_module, "cloud_ready", lambda: False)
+    monkeypatch.setattr(media_module, "r2_client", lambda: None)
+
+    response = client.post(
+        f"/api/chats/{chat_id}/upload",
+        data={
+            "file": (io.BytesIO(b"\x89PNG\r\n\x1a\n" + b"\x00" * 8), "photo.png"),
+            "client_id": "missing-storage",
+        },
+        content_type="multipart/form-data",
+    )
+    assert response.status_code == 503
+    assert "Persistent media storage" in response.json["error"]
+    assert list(tmp_path.iterdir()) == []
+
+
+def test_group_with_saved_media_cannot_be_deleted_by_last_member(app, users):
+    first_id, second_id, _ = users
+    client = signed_in_client(app, "first_user")
+    response = client.post(
+        "/api/groups",
+        json={"name": "Saved media", "member_ids": [second_id]},
+    )
+    assert response.status_code == 200
+    chat_id = response.json["chat"]["id"]
+    with app.app_context():
+        db.session.add(Message(
+            chat_id=chat_id,
+            sender_id=first_id,
+            kind="image",
+            body="",
+            media_url="cld|image|persistent/photo|png",
+            media_name="photo.png",
+            client_id="group-saved-media",
+        ))
+        db.session.commit()
+
+    removed = client.delete(
+        f"/api/chats/{chat_id}/members/{second_id}")
+    assert removed.status_code == 200
+    last_member = client.delete(
+        f"/api/chats/{chat_id}/members/{first_id}")
+    assert last_member.status_code == 409
+    with app.app_context():
+        assert db.session.get(Chat, chat_id) is not None
+        message = db.session.scalar(db.select(Message).where(
+            Message.client_id == "group-saved-media"))
+        assert message.media_url == "cld|image|persistent/photo|png"

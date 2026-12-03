@@ -3,7 +3,6 @@ import os
 import re
 import secrets
 import time
-from datetime import timedelta
 from urllib.parse import quote
 
 from flask import (Blueprint, abort, current_app, jsonify, redirect, request,
@@ -31,7 +30,8 @@ from .chat_service import (as_utc, delete_dependents, member_for,
                            message_payload)
 from .events import broadcast_message, refresh_chat_lists
 from .extensions import db, limiter
-from .models import Chat, ChatMember, Message, MessageStatus, utcnow
+from .models import (Chat, ChatMember, MEDIA_KINDS, Message, MessageStatus,
+                     utcnow)
 
 media_bp = Blueprint("media", __name__, url_prefix="/api")
 
@@ -284,9 +284,23 @@ def upload(chat_id):
         return failure("That file is empty.")
 
     try:
-        if kind == "image" and cloud_ready():
+        cloud_available = cloud_ready() if kind == "image" else False
+        r2_available = not cloud_available and r2_client() is not None
+    except Exception:
+        current_app.logger.warning("Checking media storage failed", exc_info=True)
+        return failure("Couldn’t store that file right now. Please try again.", 502)
+    if (current_app.config["MEDIA_STORAGE_REQUIRED"]
+            and not (cloud_available or r2_available)):
+        provider = ("Cloudinary or Cloudflare R2" if kind == "image"
+                    else "Cloudflare R2")
+        return failure(
+            f"Persistent media storage isn’t configured. Set up {provider}.",
+            503)
+
+    try:
+        if kind == "image" and cloud_available:
             stored = store_picture_in_cloud(file)
-        elif kind != "image" and r2_client():
+        elif r2_available:
             stored = store_in_r2(file, chat_id, kind, ext)
         else:
             stored = f"{secrets.token_hex(16)}.{ext}"
@@ -314,8 +328,7 @@ def upload(chat_id):
             reply_id = parent.id
 
     now = utcnow()
-    expires_at = now + \
-        timedelta(seconds=chat.disappear_seconds) if chat.disappear_seconds else None
+    expires_at = None
     message = Message(
         client_id=client_id, chat_id=chat_id, sender_id=current_user.id, kind=kind,
         body=caption, media_url=stored, media_name=shown_name, media_size=size,
@@ -336,7 +349,14 @@ def upload(chat_id):
             db.session.add(MessageStatus(
                 message_id=message.id, user_id=user_id))
     chat.updated_at = now
-    db.session.commit()
+    try:
+        db.session.commit()
+    except Exception:
+        db.session.rollback()
+        _remove_stored(stored)
+        current_app.logger.warning(
+            "Saving an uploaded media message failed", exc_info=True)
+        return failure("Couldn’t save that message right now. Please try again.", 503)
 
     broadcast_message(message)
     refresh_chat_lists(members, chat_id)
@@ -353,7 +373,8 @@ def media(message_id):
     if (not message or not message.media_url or message.deleted_at
             or not member_for(message.chat_id, current_user.id)):
         abort(404)
-    if message.expires_at and as_utc(message.expires_at) <= utcnow():
+    if (message.kind not in MEDIA_KINDS and message.expires_at
+            and as_utc(message.expires_at) <= utcnow()):
         abort(404)
 
     stored = message.media_url
@@ -395,7 +416,10 @@ def media(message_id):
 def purge_expired():
     expired = db.session.scalars(
         select(Message).where(Message.expires_at.is_not(None),
-                              Message.expires_at <= utcnow()).limit(500)).all()
+                              Message.expires_at <= utcnow(),
+                              (Message.media_url.is_(None)
+                               | Message.kind.not_in(MEDIA_KINDS)))
+        .limit(500)).all()
     if not expired:
         return 0
     chat_ids = {message.chat_id for message in expired}

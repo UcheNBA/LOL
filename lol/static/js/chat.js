@@ -435,8 +435,9 @@
         if (!message.id || message.deleted) return "";
         const mine = isOwnMessage(message);
         const canEdit = mine && (message.kind || "text") === "text";
+        const canDelete = !["image", "video", "voice", "file"].includes(message.kind);
         const button = (action, label, icon) => `<button class="message-action" type="button" data-action="${action}" data-message-id="${message.id}" aria-label="${label}" title="${label}">${icon}</button>`;
-        return `<div class="message-actions">${button("react", "React to message", "＋")}${button("reply", "Reply", "↩")}${button("star", message.starred ? "Remove star" : "Star message", "★")}${canEdit ? button("edit", "Edit message", "✎") : ""}${button("delete", "Delete message", "🗑")}</div>`;
+        return `<div class="message-actions">${button("react", "React to message", "＋")}${button("reply", "Reply", "↩")}${button("star", message.starred ? "Remove star" : "Star message", "★")}${canEdit ? button("edit", "Edit message", "✎") : ""}${canDelete ? button("delete", "Delete message", "🗑") : ""}</div>`;
     }
 
     function replyQuoteHTML(message) {
@@ -1209,6 +1210,7 @@
         const message = messageCache.get(String(messageId)) || {};
         const mine = row.classList.contains("message-mine");
         const canEdit = mine && (message.kind || "text") === "text";
+        const canDelete = !["image", "video", "voice", "file"].includes(message.kind);
         const bubble = row.querySelector(".message-bubble").getBoundingClientRect();
         const reach = RING + ITEM / 2 + 14;
         const rawX = point && point.x > 0 ? point.x : bubble.left + bubble.width / 2;
@@ -1227,7 +1229,7 @@
             <button type="button" class="wheel-close" data-close aria-label="Close reactions">✕</button>
             <div class="wheel-items"></div>
             <div class="wheel-hub"><button type="button" data-cat="-1" aria-label="Previous group">‹</button><div class="wheel-hub-info"><span class="wheel-hub-icon"></span><small class="wheel-hub-name"></small></div><button type="button" data-cat="1" aria-label="Next group">›</button></div>
-            <div class="wheel-actions">${action("reply", "↩", "Reply")}${message.body ? action("copy", "⧉", "Copy") : ""}${canEdit ? action("edit", "✎", "Edit") : ""}${action("star", message.starred ? "★" : "☆", message.starred ? "Unstar" : "Star")}${action("delete", "🗑", "Delete", "is-danger")}</div>`;
+            <div class="wheel-actions">${action("reply", "↩", "Reply")}${message.body ? action("copy", "⧉", "Copy") : ""}${canEdit ? action("edit", "✎", "Edit") : ""}${action("star", message.starred ? "★" : "☆", message.starred ? "Unstar" : "Star")}${canDelete ? action("delete", "🗑", "Delete", "is-danger") : ""}</div>`;
         const items = emojiPicker.querySelector(".wheel-items");
         wheel.slots = Array.from({ length: 15 }, () => {
             const slot = document.createElement("button");

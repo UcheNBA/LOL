@@ -7,7 +7,7 @@ from sqlalchemy.orm import selectinload
 
 from .extensions import db
 from .models import (Chat, ChatMember, Message, MessageHidden, MessageStar,
-                     MessageStatus, Reaction, User, utcnow)
+                     MessageStatus, MEDIA_KINDS, Reaction, User, utcnow)
 from .presence import is_online
 
 DELETED_PREVIEW = "This message was deleted"
@@ -37,7 +37,11 @@ def fmt_duration(seconds):
 
 def alive_clause():
     """SQL condition: the message has not disappeared yet."""
-    return or_(Message.expires_at.is_(None), Message.expires_at > utcnow())
+    return or_(
+        Message.expires_at.is_(None),
+        Message.expires_at > utcnow(),
+        (Message.media_url.is_not(None) & Message.kind.in_(MEDIA_KINDS)),
+    )
 
 
 def member_for(chat_id, user_id):
@@ -163,7 +167,10 @@ def messages_payload(messages, viewer_id):
             "deleted": deleted,
             "reply_to": None if deleted else reply_summary(message),
             "created_at": iso(message.created_at),
-            "expires_at": iso(message.expires_at),
+            "expires_at": (
+                None if message.media_url and message.kind in MEDIA_KINDS
+                else iso(message.expires_at)
+            ),
             "time": format_time(message.created_at),
             "mine": message.sender_id == viewer_id,
             "status": aggregate_status(message),
