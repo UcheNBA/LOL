@@ -63,7 +63,7 @@ Tests cover password hashing and account flows, profile editing, direct-chat cre
 | `MAIL_DEFAULT_SENDER` | Verified sender address for reset email. | `LOL <noreply@example.com>` |
 | `RATELIMIT_STORAGE_URI` | Flask-Limiter storage URI. Use Redis for shared production limits. | `memory://` |
 | `MEDIA_STORAGE_REQUIRED` | Reject uploads unless a configured durable provider can store them. | `1`; set to `0` only for local disk uploads |
-| `CLOUDINARY_CLOUD_NAME` / `CLOUDINARY_API_KEY` / `CLOUDINARY_API_SECRET` | Private Cloudinary storage for photos. | unset |
+| `CLOUDINARY_CLOUD_NAME` / `CLOUDINARY_API_KEY` / `CLOUDINARY_API_SECRET` | Private Cloudinary storage for photos; `CLOUDINARY_URL` and `CLOUDINARY_NAME` / `CLOUDINARY_KEY` / `CLOUDINARY_SECRET` are also accepted. | unset |
 | `R2_ACCOUNT_ID` / `R2_ACCESS_KEY_ID` / `R2_SECRET_ACCESS_KEY` / `R2_BUCKET` | Private Cloudflare R2 storage for videos, voice notes, files, and fallback photos. | unset |
 | `DEMO_PASSWORD` | Optional seed password; when omitted, `seed.py` prompts securely. | unset |
 

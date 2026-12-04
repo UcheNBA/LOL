@@ -460,3 +460,25 @@ def test_r2_reads_cloudflare_prefixed_environment_variables(monkeypatch):
     assert media_module._r2["bucket"] == "bucket-name"
     assert options["endpoint_url"] == (
         "https://account-id.r2.cloudflarestorage.com")
+
+
+def test_cloudinary_reads_cloudinary_environment_aliases(monkeypatch):
+    for name in (
+            "CLOUDINARY_CLOUD_NAME", "CLOUDINARY_API_KEY",
+            "CLOUDINARY_API_SECRET", "CLOUDINARY_URL"):
+        monkeypatch.delenv(name, raising=False)
+    monkeypatch.setenv("CLOUDINARY_NAME", "test-cloud")
+    monkeypatch.setenv("CLOUDINARY_KEY", "test-key")
+    monkeypatch.setenv("CLOUDINARY_SECRET", "test-secret")
+    configured = {}
+    monkeypatch.setattr(
+        media_module, "cloudinary",
+        SimpleNamespace(config=lambda **kwargs: configured.update(kwargs)))
+
+    assert media_module._configure_cloud()
+    assert configured == {
+        "cloud_name": "test-cloud",
+        "api_key": "test-key",
+        "api_secret": "test-secret",
+        "secure": True,
+    }

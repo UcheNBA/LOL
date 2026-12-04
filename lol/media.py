@@ -84,9 +84,12 @@ def cloud_ready():
 def _configure_cloud():
     if cloudinary is None:
         return False
-    name = os.environ.get("CLOUDINARY_CLOUD_NAME")
-    key = os.environ.get("CLOUDINARY_API_KEY")
-    secret = os.environ.get("CLOUDINARY_API_SECRET")
+    name = (os.environ.get("CLOUDINARY_CLOUD_NAME")
+            or os.environ.get("CLOUDINARY_NAME"))
+    key = (os.environ.get("CLOUDINARY_API_KEY")
+           or os.environ.get("CLOUDINARY_KEY"))
+    secret = (os.environ.get("CLOUDINARY_API_SECRET")
+              or os.environ.get("CLOUDINARY_SECRET"))
     if name and key and secret:
         cloudinary.config(cloud_name=name, api_key=key,
                           api_secret=secret, secure=True)
@@ -313,6 +316,9 @@ def upload(chat_id):
         return failure(
             message, 503)
 
+    provider = ("Cloudinary" if kind == "image" and cloud_available
+                else "Cloudflare R2" if r2_available
+                else "local storage")
     try:
         if kind == "image" and cloud_available:
             stored = store_picture_in_cloud(file)
@@ -322,8 +328,11 @@ def upload(chat_id):
             stored = f"{secrets.token_hex(16)}.{ext}"
             file.save(os.path.join(upload_dir(), stored))
     except Exception:
-        current_app.logger.warning("Storing an upload failed", exc_info=True)
-        return failure("Couldn’t store that file right now. Please try again.", 502)
+        current_app.logger.warning(
+            "Storing an upload in %s failed", provider, exc_info=True)
+        return failure(
+            f"Couldn’t upload to {provider}. Check its configuration and try again.",
+            502)
 
     caption = "" if kind == "voice" else str(
         request.form.get("body") or "").strip()[:1000]
