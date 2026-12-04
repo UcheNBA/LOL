@@ -1,8 +1,10 @@
 import re
+from io import BytesIO
 
 import pytest
 
 from lol import create_app
+from lol import media as media_module
 from lol.extensions import db, mail
 from lol.models import PasswordResetToken, User
 
@@ -81,6 +83,51 @@ def test_login_logout_and_profile_update(client):
     assert b"Profile updated" in response.data
     client.post("/auth/logout")
     assert client.get("/auth/profile").status_code == 302
+
+
+def test_profile_photo_upload_saves_cloudinary_url(client, app, monkeypatch):
+    client.post("/auth/register", data={
+        "display_name": "Riley North",
+        "username": "rileynorth",
+        "email": "riley@example.com",
+        "password": "correct-horse-battery",
+    })
+    monkeypatch.setattr(media_module, "cloud_ready", lambda: True)
+    monkeypatch.setattr(
+        media_module, "store_picture_in_cloud",
+        lambda file, folder: f"cld|image|{folder}/avatar|png")
+    monkeypatch.setattr(
+        media_module, "signed_cloud_url",
+        lambda stored: "https://res.cloudinary.com/test/image/authenticated/avatar.png")
+
+    response = client.post("/api/profile/avatar", data={
+        "file": (BytesIO(b"\x89PNG\r\n\x1a\n" + b"\x00" * 8), "profile.png"),
+    }, content_type="multipart/form-data", follow_redirects=True)
+
+    assert response.status_code == 200
+    assert b"Profile photo updated." in response.data
+    assert b"Current profile photo" in response.data
+    with app.app_context():
+        user = db.session.scalar(
+            db.select(User).where(User.username == "rileynorth"))
+        assert user.avatar_url == (
+            "https://res.cloudinary.com/test/image/authenticated/avatar.png")
+
+
+def test_profile_photo_upload_rejects_mismatched_file(client):
+    client.post("/auth/register", data={
+        "display_name": "Riley North",
+        "username": "rileynorth",
+        "email": "riley@example.com",
+        "password": "correct-horse-battery",
+    })
+
+    response = client.post("/api/profile/avatar", data={
+        "file": (BytesIO(b"not an image"), "profile.png"),
+    }, content_type="multipart/form-data", follow_redirects=True)
+
+    assert response.status_code == 200
+    assert b"Choose a valid PNG, JPEG, GIF, or WebP photo." in response.data
 
 
 def test_forgot_password_does_not_disclose_unknown_email(client):

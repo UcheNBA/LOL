@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <rect width="512" height="512" rx="108" fill="#00a884"/>
-  <path d="M125 148h64v219h-64zM253 148h64v219h-64z" fill="#fff"/>
-  <circle cx="411" cy="335" r="34" fill="#fff"/>
-  <path d="M366 365h77v25h-77z" fill="#fff"/>
+  <rect width="512" height="512" fill="#12352e"/>
+  <path d="M108 88h296c34 0 62 28 62 62v176c0 34-28 62-62 62h-92l-91 74v-74h-113c-34 0-62-28-62-62V150c0-34 28-62 62-62Z" fill="#f3f7f3"/>
+  <text x="256" y="290" text-anchor="middle" fill="#12352e" font-family="Arial, Helvetica, sans-serif" font-size="136" font-weight="800" letter-spacing="-7">LOL</text>
+  <circle cx="405" cy="410" r="17" fill="#28b58e"/>
 </svg>

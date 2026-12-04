@@ -55,6 +55,7 @@
     const composer = document.querySelector("#message-form");
     const input = document.querySelector("#message-input");
     const dialog = document.querySelector("#search-dialog");
+    const photoViewer = document.querySelector("#photo-viewer");
     const emojiPicker = document.querySelector("#emoji-picker");
     const sendButton = document.querySelector("#send-button");
     const editCancel = document.querySelector("#edit-cancel");
@@ -453,6 +454,20 @@
         return `<button class="reaction-chip${reaction.reacted ? " is-selected" : ""}" type="button" data-action="react-chip" data-message-id="${messageId}" data-emoji="${escapeAttribute(reaction.emoji)}" aria-label="${escapeAttribute(reaction.emoji)} reaction, ${reaction.count}">${escapeHTML(reaction.emoji)} <span>${reaction.count}</span></button>`;
     }
 
+    function openLightbox(url, name) {
+        const image = photoViewer.querySelector("#photo-viewer-image");
+        image.src = url;
+        image.alt = name || "Full-size photo";
+        photoViewer.querySelector("#photo-viewer-name").textContent = name || "Photo";
+        if (!photoViewer.open) photoViewer.showModal();
+    }
+
+    photoViewer.addEventListener("click", (event) => {
+        if (event.target === photoViewer || event.target.closest("[data-lightbox-close]")) {
+            photoViewer.close();
+        }
+    });
+
     function mediaHTML(message) {
         const media = message.media;
         if (!media || message.deleted) return "";
@@ -489,11 +504,13 @@
         const star = !message.deleted && message.starred ? '<span class="msg-star" title="Starred">★</span>' : "";
         const timer = !message.deleted && message.expires_at ? '<span class="msg-timer" title="Disappearing message">⏱</span>' : "";
         const time = message.created_at ? formatClock(message.created_at) : (message.time || "");
+        const mediaClass = !message.deleted && (kind === "image" || kind === "video")
+            ? " message-content-media" : "";
         const classes = ["message-bubble"];
         if (message.deleted) classes.push("is-deleted");
         if (big) classes.push("emoji-only");
         if (!message.deleted && (kind === "image" || kind === "video")) classes.push("has-photo");
-        return `<div class="message-content"><div class="${classes.join(" ")}">${content}<footer>${star}${timer}${edited}<time>${escapeHTML(time)}</time>${statusHTML(message)}</footer></div>${actionsHTML(message)}<div class="reaction-list" data-reactions-for="${message.id || ""}">${reactions}</div></div>`;
+        return `<div class="message-content${mediaClass}"><div class="${classes.join(" ")}">${content}<footer>${star}${timer}${edited}<time>${escapeHTML(time)}</time>${statusHTML(message)}</footer></div>${actionsHTML(message)}<div class="reaction-list" data-reactions-for="${message.id || ""}">${reactions}</div></div>`;
     }
 
     function cacheMessage(message) {

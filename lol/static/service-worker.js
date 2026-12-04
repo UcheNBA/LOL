@@ -1,5 +1,5 @@
-const CACHE_NAME = "lol-shell-v1";
-const SHELL = ["/static/css/app.css", "/static/js/app.js", "/static/manifest.webmanifest", "/static/icons/lol.svg"];
+const CACHE_NAME = "lol-shell-v2";
+const SHELL = ["/static/css/app.css", "/static/js/app.js", "/static/manifest.webmanifest?v=2", "/static/icons/lol.svg?v=2", "/static/icons/lol-mark.svg?v=1", "/static/icons/lol-180.png?v=1", "/static/icons/lol-192.png?v=1", "/static/icons/lol-512.png?v=1"];
 
 self.addEventListener("install", (event) => {
     event.waitUntil(caches.open(CACHE_NAME).then((cache) => cache.addAll(SHELL)));

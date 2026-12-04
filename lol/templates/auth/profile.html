@@ -10,14 +10,34 @@
     <div class="auth-panel">
         <p class="eyebrow">PROFILE DETAILS</p>
         <h2>Edit profile</h2>
+        <form class="profile-photo-upload" action="{{ url_for('media.upload_profile_avatar') }}" method="post"
+            enctype="multipart/form-data">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <span class="avatar profile-avatar-preview" id="profile-avatar-preview">
+                {% if current_user.avatar_url %}<img src="{{ current_user.avatar_url }}" alt="Current profile photo">
+                {% else %}{{ current_user.display_name[:1] | upper }}{% endif %}
+            </span>
+            <div class="profile-photo-content">
+                <strong>Profile photo</strong>
+                <small>PNG, JPEG, GIF, or WebP · up to 5 MB</small>
+                <div class="profile-photo-actions">
+                    <label class="profile-photo-pick">Choose photo<input id="profile-avatar-file" type="file"
+                            name="file" accept="image/png,image/jpeg,image/gif,image/webp" required></label>
+                    <button class="button button-primary" type="submit">Upload photo</button>
+                </div>
+                <small id="profile-photo-name">No new photo selected</small>
+            </div>
+        </form>
         <form method="post" class="form-stack"><input type="hidden" name="csrf_token"
                 value="{{ csrf_token() }}"><label>Display name<input name="display_name"
-                    value="{{ current_user.display_name }}" maxlength="80" required></label><label>Photo URL<input
+                    value="{{ current_user.display_name }}" maxlength="80" required></label><label>Photo URL
+                <input
                     type="url" name="avatar_url" value="{{ current_user.avatar_url or '' }}" maxlength="2048"
-                    placeholder="https://..."><small>Image uploads arrive in a later
-                    milestone.</small></label><label>About<textarea name="about" maxlength="280"
+                    placeholder="https://..."><small>Or paste an image link. Leave blank to use your initials.</small>
+            </label><label>About<textarea name="about" maxlength="280"
                     rows="3">{{ current_user.about }}</textarea></label><button class="button button-primary"
                 type="submit">Save profile <span aria-hidden="true">↗</span></button></form>
     </div>
 </section>
+<script defer src="{{ url_for('static', filename='js/profile.js', v=1) }}"></script>
 {% endblock %}

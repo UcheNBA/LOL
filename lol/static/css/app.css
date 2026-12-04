@@ -103,27 +103,27 @@ textarea:focus-visible {
 
 .wordmark {
     display: inline-flex;
-    gap: 7px;
+    gap: 8px;
     align-items: center;
     color: var(--ink);
     text-decoration: none;
     font: 800 24px/1 var(--display);
-    letter-spacing: 0;
+    letter-spacing: -.045em;
 }
 
 .brand-mark {
-    width: 24px;
-    height: 24px;
-    display: inline-grid;
-    place-items: center;
-    color: #fff;
-    background: var(--accent);
-    border-radius: 50% 50% 50% 8px;
-    font: 800 16px/1 var(--display);
-    transform: rotate(-8deg);
+    width: 34px;
+    height: 34px;
+    display: block;
+    flex: 0 0 auto;
+}
+
+.wordmark-name {
+    font-weight: 800;
 }
 
 .wordmark-period {
+    margin-left: -6px;
     color: var(--accent);
 }
 
@@ -701,6 +701,88 @@ textarea:focus-visible {
     color: var(--muted);
     font-size: 10px;
     font-weight: 400;
+}
+
+.profile-photo-upload {
+    margin: 0 0 22px;
+    padding: 16px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: var(--page);
+}
+
+.profile-avatar-preview {
+    width: 76px;
+    height: 76px;
+    border: 1px solid var(--line);
+    font-size: 22px;
+}
+
+.profile-photo-content {
+    min-width: 0;
+    display: grid;
+    justify-items: start;
+    gap: 7px;
+}
+
+.profile-photo-content > strong {
+    font-size: 13px;
+}
+
+.profile-photo-content > small {
+    color: var(--muted);
+    font-size: 11px;
+}
+
+.profile-photo-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+}
+
+.profile-photo-pick {
+    position: relative;
+    min-height: 38px;
+    padding: 0 12px;
+    display: inline-flex;
+    align-items: center;
+    overflow: hidden;
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    color: var(--ink);
+    background: var(--surface);
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.profile-photo-pick:hover {
+    border-color: var(--accent);
+    color: var(--accent-deep);
+}
+
+.profile-photo-pick:focus-within {
+    outline: 3px solid color-mix(in srgb, var(--accent) 45%, transparent);
+    outline-offset: 2px;
+}
+
+.profile-photo-pick input {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    opacity: 0;
+    cursor: pointer;
+}
+
+.profile-photo-upload .button {
+    min-height: 38px;
+    padding: 0 12px;
+    font-size: 12px;
 }
 
 .form-split {
@@ -3009,37 +3091,37 @@ html.lol-splashing { overflow: hidden; }
 
 /* ---- photos and videos ---- */
 .message-bubble.has-photo {
-    padding: 6px 6px 8px;
-    border-radius: 16px;
+    padding: 5px 5px 8px;
+    border-radius: 14px;
 }
-.message-mine .message-bubble.has-photo { border-radius: 16px; }
+.message-mine .message-bubble.has-photo { border-radius: 14px; }
 .message-bubble.has-photo p { padding: 4px 8px 0; }
 .message-bubble.has-photo footer { padding: 0 6px; }
 .message-bubble.has-photo .sender,
 .message-bubble.has-photo .reply-quote { margin-left: 4px; margin-right: 4px; }
+.message-content-media { max-width: min(94%, 520px); }
+.message-content-media .message-bubble { max-width: 100%; }
 .media-image,
 .media-video-wrap {
     position: relative;
     isolation: isolate;
-    width: min(390px, 72vw);
+    width: min(440px, 82vw);
+    max-width: 100%;
     padding: 0;
     overflow: hidden;
-    border: 1px solid color-mix(in srgb, var(--line) 75%, transparent);
-    border-radius: 14px;
-    background: #111814;
-    box-shadow: 0 8px 24px rgba(20, 35, 27, .12);
+    border: 1px solid color-mix(in srgb, var(--line) 82%, transparent);
+    border-radius: 12px;
+    background: var(--surface-soft);
 }
 .media-image {
-    display: grid;
-    place-items: center;
-    aspect-ratio: 4 / 3;
-    background: var(--surface-soft);
+    display: block;
+    min-height: 120px;
     cursor: zoom-in;
-    transition: transform .2s ease, box-shadow .2s ease;
+    transition: border-color .18s ease, transform .18s ease;
 }
 .media-image:hover {
     transform: translateY(-1px);
-    box-shadow: 0 12px 30px rgba(20, 35, 27, .18);
+    border-color: color-mix(in srgb, var(--accent) 45%, var(--line));
 }
 .media-image::before,
 .media-video-wrap::before {
@@ -3047,38 +3129,31 @@ html.lol-splashing { overflow: hidden; }
     position: absolute;
     z-index: 0;
     inset: 0;
-    background: linear-gradient(105deg, rgba(255,255,255,.025) 25%,
-        rgba(255,255,255,.10) 45%, rgba(255,255,255,.025) 65%);
-    background-size: 220% 100%;
-    animation: media-shimmer 1.5s ease-in-out infinite;
+    background: linear-gradient(135deg, var(--surface-soft), var(--surface));
     transition: opacity .25s ease;
 }
 .media-image.is-loaded::before,
 .media-video-wrap.is-loaded::before { opacity: 0; }
-@keyframes media-shimmer {
-    to { background-position: -220% 0; }
-}
 .media-image img {
     position: relative;
     z-index: 1;
     display: block;
     width: 100%;
-    height: 100%;
-    max-height: 440px;
+    height: auto;
+    max-height: min(460px, 65vh);
     object-fit: contain;
     opacity: 0;
-    transform: scale(.985);
-    transition: opacity .3s ease, transform .4s cubic-bezier(.2,.7,.2,1);
+    transition: opacity .22s ease;
 }
 .media-image.is-loaded img {
     opacity: 1;
-    transform: scale(1);
 }
-.media-image:hover img { filter: brightness(.97); }
 .media-image:focus-visible { outline-offset: -3px; }
 .media-video-wrap {
     display: block;
-    aspect-ratio: 16 / 10;
+    width: min(440px, 84vw);
+    aspect-ratio: 16 / 9;
+    background: #101512;
 }
 .media-video {
     position: relative;
@@ -3089,7 +3164,7 @@ html.lol-splashing { overflow: hidden; }
     object-fit: contain;
     color-scheme: dark;
     opacity: 0;
-    transition: opacity .3s ease;
+    transition: opacity .22s ease;
 }
 .media-video-wrap.is-loaded .media-video { opacity: 1; }
 
@@ -3140,53 +3215,82 @@ html.lol-splashing { overflow: hidden; }
 .file-meta small { color: var(--muted); font-size: 12px; }
 .file-dl { color: var(--accent-deep); }
 
-/* ---- photo viewer ---- */
+/* ---- full-size photo viewer ---- */
 .lightbox[open] {
+    position: fixed;
+    inset: 0;
     width: 100vw;
     height: 100dvh;
     max-width: none;
     max-height: none;
     margin: 0;
-    padding: 0;
+    padding: 78px 22px 24px;
     display: grid;
     place-items: center;
     border: 0;
     overflow: hidden;
-    background: rgba(5, 10, 8, .88);
-    backdrop-filter: blur(12px);
-    animation: lightbox-fade-in .2s ease-out both;
+    color: #fff;
+    background: transparent;
+    animation: lightbox-fade-in .18s ease-out both;
 }
-.lightbox::backdrop { background: rgba(5, 10, 8, .82); }
+.lightbox::backdrop {
+    background: rgba(9, 13, 11, .96);
+    backdrop-filter: blur(8px);
+}
+.lightbox-toolbar {
+    position: absolute;
+    z-index: 1;
+    top: max(14px, env(safe-area-inset-top));
+    right: max(18px, env(safe-area-inset-right));
+    left: max(18px, env(safe-area-inset-left));
+    min-height: 48px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+}
+.lightbox-toolbar > span {
+    max-width: min(68vw, 680px);
+    overflow: hidden;
+    color: rgba(255, 255, 255, .86);
+    font-size: 13px;
+    font-weight: 600;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.lightbox-close {
+    width: 42px;
+    height: 42px;
+    flex: 0 0 auto;
+    border: 1px solid rgba(255, 255, 255, .18);
+    border-radius: 50%;
+    color: #fff;
+    background: rgba(255, 255, 255, .1);
+    cursor: pointer;
+    transition: background .18s ease, transform .18s ease;
+}
+.lightbox-close:hover {
+    background: rgba(255, 255, 255, .2);
+    transform: rotate(4deg);
+}
 .lightbox img {
-    max-width: min(94vw, 1400px);
-    max-height: 88vh;
+    display: block;
+    width: auto;
+    max-width: min(94vw, 1500px);
+    max-height: calc(100dvh - 118px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
     object-fit: contain;
-    border-radius: 14px;
-    box-shadow: 0 24px 80px rgba(0, 0, 0, .38);
-    animation: media-zoom-in .25s cubic-bezier(.2,.7,.2,1) both;
+    border-radius: 8px;
+    box-shadow: 0 22px 72px rgba(0, 0, 0, .32);
+    animation: media-zoom-in .2s cubic-bezier(.2,.7,.2,1) both;
 }
 @keyframes lightbox-fade-in {
     from { opacity: 0; }
     to { opacity: 1; }
 }
 @keyframes media-zoom-in {
-    from { opacity: 0; transform: scale(.975); }
+    from { opacity: 0; transform: scale(.99); }
     to { opacity: 1; transform: scale(1); }
 }
-.lightbox-close,
-.lightbox-save {
-    position: fixed;
-    top: 14px;
-    padding: 10px 14px;
-    border-radius: 99px;
-    color: #fff;
-    background: rgba(255, 255, 255, .16);
-    font-size: 14px;
-    text-decoration: none;
-    cursor: pointer;
-}
-.lightbox-close { right: 14px; }
-.lightbox-save { right: 70px; }
 
 /* ---- upload progress, recorder, drop zone ---- */
 .upload-bar {
@@ -3533,7 +3637,6 @@ html.lol-splashing { overflow: hidden; }
 .sidebar-head .new-chat-button:hover { background: color-mix(in srgb, var(--accent) 22%, var(--surface)); color: var(--accent-deep); }
 .button { border-radius: 10px; font-weight: 600; }
 .button:hover { transform: none; filter: brightness(.96); }
-.brand-mark { border-radius: 8px; transform: none; }
 .send-button:hover { transform: none; }
 .theme-toggle { width: 38px; height: 38px; }
 .topbar .icon-button { --ics: 20px; }
@@ -3802,7 +3905,7 @@ body.messenger-page { overscroll-behavior: none; }
     background: var(--surface-soft);
     cursor: pointer;
 }
-.media-image.is-failed { aspect-ratio: 4 / 3; }
+.media-image.is-failed { aspect-ratio: 16 / 10; }
 .media-image.is-failed::before,
 .media-video-wrap.is-failed::before { display: none; }
 .media-image.is-failed img,
