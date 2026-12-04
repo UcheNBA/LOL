@@ -704,7 +704,7 @@ textarea:focus-visible {
 }
 
 .profile-photo-upload {
-    margin: 0 0 22px;
+    margin: 0;
     padding: 16px;
     display: flex;
     align-items: center;
@@ -763,6 +763,13 @@ textarea:focus-visible {
 .profile-photo-pick:hover {
     border-color: var(--accent);
     color: var(--accent-deep);
+}
+
+.form-stack .profile-photo-pick {
+    display: inline-flex;
+    gap: 0;
+    color: var(--ink);
+    font-weight: 600;
 }
 
 .profile-photo-pick:focus-within {

@@ -100,13 +100,17 @@ def test_profile_photo_upload_saves_cloudinary_url(client, app, monkeypatch):
         media_module, "signed_cloud_url",
         lambda stored: "https://res.cloudinary.com/test/image/authenticated/avatar.png")
 
-    response = client.post("/api/profile/avatar", data={
-        "file": (BytesIO(b"\x89PNG\r\n\x1a\n" + b"\x00" * 8), "profile.png"),
+    response = client.post("/auth/profile", data={
+        "display_name": "Riley North",
+        "avatar_url": "",
+        "about": "Here for a good chat",
+        "avatar_image": (BytesIO(b"\x89PNG\r\n\x1a\n" + b"\x00" * 8), "profile.png"),
     }, content_type="multipart/form-data", follow_redirects=True)
 
     assert response.status_code == 200
-    assert b"Profile photo updated." in response.data
+    assert b"Profile updated." in response.data
     assert b"Current profile photo" in response.data
+    assert b"https://res.cloudinary.com/test/image/authenticated/avatar.png" in response.data
     with app.app_context():
         user = db.session.scalar(
             db.select(User).where(User.username == "rileynorth"))
@@ -122,12 +126,19 @@ def test_profile_photo_upload_rejects_mismatched_file(client):
         "password": "correct-horse-battery",
     })
 
-    response = client.post("/api/profile/avatar", data={
-        "file": (BytesIO(b"not an image"), "profile.png"),
+    response = client.post("/auth/profile", data={
+        "display_name": "Changed Name",
+        "avatar_url": "",
+        "about": "",
+        "avatar_image": (BytesIO(b"not an image"), "profile.png"),
     }, content_type="multipart/form-data", follow_redirects=True)
 
     assert response.status_code == 200
     assert b"Choose a valid PNG, JPEG, GIF, or WebP photo." in response.data
+    with client.application.app_context():
+        user = db.session.scalar(
+            db.select(User).where(User.username == "rileynorth"))
+        assert user.display_name == "Riley North"
 
 
 def test_forgot_password_does_not_disclose_unknown_email(client):

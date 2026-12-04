@@ -5,8 +5,8 @@ import secrets
 import time
 from urllib.parse import quote
 
-from flask import (Blueprint, abort, current_app, flash, jsonify, redirect,
-                   request, send_file, url_for)
+from flask import (Blueprint, abort, current_app, jsonify, redirect, request,
+                   send_file)
 from flask_login import current_user, login_required
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
@@ -250,50 +250,6 @@ def remove_media_files(messages):
 
 
 # ---------- uploading ----------
-
-@media_bp.post("/profile/avatar")
-@login_required
-@limiter.limit("10 per hour")
-def upload_profile_avatar():
-    file = request.files.get("file")
-    if not file or not file.filename:
-        flash("Choose a photo to upload.", "error")
-        return redirect(url_for("auth.profile"))
-
-    ext = file.filename.rsplit(".", 1)[-1].lower() if "." in file.filename else ""
-    head = file.stream.read(16)
-    file.stream.seek(0, os.SEEK_END)
-    size = file.stream.tell()
-    file.stream.seek(0)
-    if ext not in IMAGE_EXT or not looks_like_image(head, ext):
-        flash("Choose a valid PNG, JPEG, GIF, or WebP photo.", "error")
-        return redirect(url_for("auth.profile"))
-    if size == 0:
-        flash("That photo is empty.", "error")
-        return redirect(url_for("auth.profile"))
-    if size > MAX_PROFILE_IMAGE_SIZE:
-        flash("Profile photos must be 5 MB or smaller.", "error")
-        return redirect(url_for("auth.profile"))
-    if not cloud_ready():
-        flash("Profile photo uploads require Cloudinary to be configured.", "error")
-        return redirect(url_for("auth.profile"))
-
-    try:
-        stored = store_picture_in_cloud(file, folder="lol-profile")
-        current_user.avatar_url = signed_cloud_url(stored)
-        db.session.commit()
-    except Exception:
-        db.session.rollback()
-        current_app.logger.exception(
-            "Storing a profile picture in Cloudinary failed")
-        flash(
-            "Couldn’t upload profile photo. Check Cloudinary configuration and try again.",
-            "error")
-        return redirect(url_for("auth.profile"))
-
-    flash("Profile photo updated.", "success")
-    return redirect(url_for("auth.profile"))
-
 
 @media_bp.post("/chats/<int:chat_id>/upload")
 @login_required

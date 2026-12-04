@@ -1,4 +1,5 @@
 import hashlib
+import os
 import re
 import secrets
 from datetime import timedelta
@@ -185,10 +186,53 @@ def profile():
         elif len(about) > 280:
             flash("About text must be 280 characters or fewer.", "error")
         else:
-            current_user.display_name = display_name
-            current_user.avatar_url = avatar_url or None
-            current_user.about = about
-            db.session.commit()
-            flash("Profile updated.", "success")
-            return redirect(url_for("auth.profile"))
+            avatar_image = request.files.get("avatar_image")
+            uploaded_avatar_url = None
+            can_save = True
+            if avatar_image and avatar_image.filename:
+                from .media import (IMAGE_EXT, MAX_PROFILE_IMAGE_SIZE,
+                                    cloud_ready, looks_like_image,
+                                    signed_cloud_url, store_picture_in_cloud)
+
+                ext = (avatar_image.filename.rsplit(".", 1)[-1].lower()
+                       if "." in avatar_image.filename else "")
+                head = avatar_image.stream.read(16)
+                avatar_image.stream.seek(0, os.SEEK_END)
+                size = avatar_image.stream.tell()
+                avatar_image.stream.seek(0)
+                if ext not in IMAGE_EXT or not looks_like_image(head, ext):
+                    flash("Choose a valid PNG, JPEG, GIF, or WebP photo.", "error")
+                    can_save = False
+                elif size == 0:
+                    flash("That photo is empty.", "error")
+                    can_save = False
+                elif size > MAX_PROFILE_IMAGE_SIZE:
+                    flash("Profile photos must be 5 MB or smaller.", "error")
+                    can_save = False
+                else:
+                    try:
+                        if not cloud_ready():
+                            flash(
+                                "Profile photo uploads require Cloudinary to be configured.",
+                                "error")
+                            can_save = False
+                        else:
+                            stored = store_picture_in_cloud(
+                                avatar_image, folder="lol-profile")
+                            uploaded_avatar_url = signed_cloud_url(stored)
+                    except Exception:
+                        current_app.logger.exception(
+                            "Storing a profile picture in Cloudinary failed")
+                        flash(
+                            "Couldn’t upload profile photo. Check Cloudinary configuration and try again.",
+                            "error")
+                        can_save = False
+
+            if can_save:
+                current_user.display_name = display_name
+                current_user.avatar_url = uploaded_avatar_url or avatar_url or None
+                current_user.about = about
+                db.session.commit()
+                flash("Profile updated.", "success")
+                return redirect(url_for("auth.profile"))
     return render_template("auth/profile.html")
