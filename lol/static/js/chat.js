@@ -537,6 +537,7 @@
                 existing.dataset.messageId = message.id;
                 if (message.expires_at) existing.dataset.expires = String(Date.parse(message.expires_at));
                 existing.innerHTML = bubbleHTML(message);
+                syncMediaLoadedState(existing);
                 if (isOwnMessage(message) && message.status) updateStatus(message.id, message.status);
             }
             return;
@@ -556,6 +557,7 @@
         row.innerHTML = bubbleHTML(message);
         if (prepend) stream.prepend(row);
         else stream.append(row);
+        syncMediaLoadedState(row);
         if (live) row.addEventListener("animationend", () => row.classList.remove("is-new"), { once: true });
         if (!batch) relabelDays();
         if (message.id && !mine && !system && socket && activeChat && !batch && message.status !== "read") {
@@ -1781,6 +1783,7 @@
 
     function reloadMedia(el) {
         if (!el.dataset.src0) el.dataset.src0 = el.getAttribute("src");
+        el.closest(".media-image, .media-video-wrap")?.classList.remove("is-loaded");
         const base = el.dataset.src0;
         el.src = `${base}${base.includes("?") ? "&" : "?"}r=${Date.now()}`;   // a fresh request, not the cached one
         if (el.tagName === "VIDEO") el.load();
@@ -1810,7 +1813,18 @@
         if (!el?.tagName || !["IMG", "VIDEO"].includes(el.tagName)) return;
         el.dataset.tries = "0";
         el.classList.remove("is-failed");
-        el.closest(".media-image, .media-video-wrap")?.classList.remove("is-failed");
+        const holder = el.closest(".media-image, .media-video-wrap");
+        holder?.classList.remove("is-failed");
+        holder?.classList.add("is-loaded");
+    }
+
+    function syncMediaLoadedState(root) {
+        root.querySelectorAll(".media-image img").forEach((image) => {
+            if (image.complete && image.naturalWidth) resetMedia(image);
+        });
+        root.querySelectorAll(".media-video").forEach((video) => {
+            if (video.readyState >= 1) resetMedia(video);
+        });
     }
 
     function reviveMedia() {
