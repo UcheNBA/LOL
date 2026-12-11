@@ -190,24 +190,33 @@
     function initSettings() {
         const head = $(".sidebar-head");
         const plus = head && $(".new-chat-button", head);
-        if (!head || !plus) return;
+        const topbarSettings = $("#general-settings");
+        if (!topbarSettings) return;
 
-        const gear = make("button", "icon-button", "⚙");
-        gear.type = "button";
-        gear.title = "Settings";
-        gear.setAttribute("aria-label", "Settings");
-        const actions = make("div", "lol-head-actions");
-        plus.before(actions);
-        actions.append(gear, plus);
+        let gear = null;
+        if (head && plus) {
+            gear = make("button", "icon-button", "⚙");
+            gear.type = "button";
+            gear.title = "Settings";
+            gear.setAttribute("aria-label", "General settings");
+            const actions = make("div", "lol-head-actions");
+            plus.before(actions);
+            actions.append(gear, plus);
+        }
 
         const dlg = make("dialog", "lol-settings");
         dlg.setAttribute("aria-labelledby", "lol-settings-title");
         dlg.innerHTML = `
             <form method="dialog" class="lol-settings-close"><button class="icon-button" aria-label="Close settings">×</button></form>
-            <h2 id="lol-settings-title">Make it yours</h2>
+            <h2 id="lol-settings-title">General settings</h2>
+            <section><h3>Account</h3><div class="lol-account-actions"></div></section>
+            <section><h3>Display</h3><div class="lol-seg lol-themes" role="radiogroup" aria-label="Color theme">
+                <button type="button" data-theme-choice="light" role="radio">Light</button>
+                <button type="button" data-theme-choice="dark" role="radio">Dark</button>
+            </div></section>
             <section><h3>Accent colour</h3><div class="lol-swatches" role="radiogroup" aria-label="Accent colour"></div></section>
-            <section><h3>Chat wallpaper</h3><div class="lol-walls" role="radiogroup" aria-label="Chat wallpaper"></div></section>
-            <section><h3>Message size</h3><div class="lol-seg" role="radiogroup" aria-label="Message size"></div></section>
+            <section><h3>Default chat wallpaper</h3><div class="lol-walls" role="radiogroup" aria-label="Default chat wallpaper"></div></section>
+            <section><h3>Message size</h3><div class="lol-seg lol-size" role="radiogroup" aria-label="Message size"></div></section>
             <section><h3>Alerts</h3>
                 <label class="lol-switch"><input type="checkbox" data-pref="sound"><span>Message sounds</span></label>
                 <label class="lol-switch"><input type="checkbox" data-pref="desktop"><span>Desktop notifications</span></label>
@@ -222,6 +231,22 @@
                 </ul>
             </section>`;
         document.body.append(dlg);
+
+        const accountActions = $(".lol-account-actions", dlg);
+        const profileLink = make("a", "button button-primary", "Edit profile");
+        profileLink.href = "/auth/profile";
+        accountActions.append(profileLink);
+        const logoutForm = make("form", "inline-form");
+        logoutForm.action = "/auth/logout";
+        logoutForm.method = "post";
+        const csrf = make("input");
+        csrf.type = "hidden";
+        csrf.name = "csrf_token";
+        csrf.value = $('meta[name="csrf-token"]')?.content || "";
+        const logoutButton = make("button", "nav-link", "Log out");
+        logoutButton.type = "submit";
+        logoutForm.append(csrf, logoutButton);
+        accountActions.append(logoutForm);
 
         const note = $(".lol-note", dlg);
         const showNote = (message) => { note.textContent = message; note.hidden = !message; };
@@ -248,27 +273,34 @@
             button.type = "button";
             button.setAttribute("role", "radio");
             button.dataset.size = key;
-            $(".lol-seg", dlg).append(button);
+            $(".lol-size", dlg).append(button);
         });
 
         function sync() {
+            $$(".lol-themes button", dlg).forEach((b) => b.setAttribute("aria-checked", String(b.dataset.themeChoice === document.documentElement.dataset.theme)));
             $$(".lol-swatch", dlg).forEach((b) => b.setAttribute("aria-checked", String(b.dataset.color === prefs.accent)));
             $$(".lol-wall", dlg).forEach((b) => b.setAttribute("aria-checked", String(b.dataset.wall === prefs.wall)));
-            $$(".lol-seg button", dlg).forEach((b) => b.setAttribute("aria-checked", String(b.dataset.size === prefs.size)));
+            $$(".lol-size button", dlg).forEach((b) => b.setAttribute("aria-checked", String(b.dataset.size === prefs.size)));
             $$("input[data-pref]", dlg).forEach((input) => { input.checked = Boolean(prefs[input.dataset.pref]); });
         }
 
         dlg.addEventListener("click", (event) => {
             if (event.target === dlg) { dlg.close(); return; }
+            const theme = event.target.closest("[data-theme-choice]");
             const swatch = event.target.closest(".lol-swatch");
             const wall = event.target.closest(".lol-wall");
-            const size = event.target.closest(".lol-seg button");
-            if (swatch) prefs.accent = swatch.dataset.color;
+            const size = event.target.closest(".lol-size button");
+            if (theme) {
+                document.documentElement.dataset.theme = theme.dataset.themeChoice;
+                try { localStorage.setItem("lol-theme", theme.dataset.themeChoice); } catch { showNote("Couldn’t save your display preference on this device."); }
+            } else if (swatch) prefs.accent = swatch.dataset.color;
             else if (wall) prefs.wall = wall.dataset.wall;
             else if (size) prefs.size = size.dataset.size;
             else return;
-            savePrefs();
-            applyPrefs();
+            if (!theme) {
+                savePrefs();
+                applyPrefs();
+            }
             sync();
         });
 
@@ -300,7 +332,9 @@
             savePrefs();
         });
 
-        gear.addEventListener("click", () => { sync(); showNote(""); dlg.showModal(); });
+        const openSettings = () => { sync(); showNote(""); dlg.showModal(); };
+        gear?.addEventListener("click", openSettings);
+        topbarSettings.addEventListener("click", openSettings);
     }
 
     /* =====================================================
@@ -706,8 +740,8 @@
         applyPrefs();
         initLogin();
         initWelcome();
+        initSettings();
         if ($(".messenger")) {
-            initSettings();
             initChatList();
             initFind();
             initSlash();

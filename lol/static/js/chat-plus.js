@@ -18,6 +18,105 @@
     const composer = $("#message-form");
     const input = $("#message-input");
     const pane = $("#conversation");
+    const userId = $("#chats")?.dataset.userId || "anon";
+    const wallpaperChoices = ["doodle", "plain", "aurora", "night"];
+    const wallpaperKey = (chatId) => `lol-chat-wallpaper-${userId}-${chatId}`;
+    let activeWallpaperUrl = "";
+
+    function wallpaperDatabase() {
+        return new Promise((resolve, reject) => {
+            if (!window.indexedDB) {
+                reject(new Error("This browser doesn’t support local wallpaper storage."));
+                return;
+            }
+            const opening = indexedDB.open("lol-chat-wallpapers", 1);
+            opening.onupgradeneeded = () => {
+                if (!opening.result.objectStoreNames.contains("wallpapers")) {
+                    opening.result.createObjectStore("wallpapers");
+                }
+            };
+            opening.onsuccess = () => resolve(opening.result);
+            opening.onerror = () => reject(opening.error || new Error("Couldn’t open local wallpaper storage."));
+        });
+    }
+
+    async function readWallpaper(chatId) {
+        const database = await wallpaperDatabase();
+        return new Promise((resolve, reject) => {
+            const transaction = database.transaction("wallpapers", "readonly");
+            const request = transaction.objectStore("wallpapers").get(wallpaperKey(chatId));
+            request.onsuccess = () => resolve(request.result || null);
+            request.onerror = () => reject(request.error || new Error("Couldn’t read this chat wallpaper."));
+            transaction.oncomplete = () => database.close();
+            transaction.onerror = () => database.close();
+        });
+    }
+
+    async function writeWallpaper(chatId, blob) {
+        const database = await wallpaperDatabase();
+        return new Promise((resolve, reject) => {
+            const transaction = database.transaction("wallpapers", "readwrite");
+            transaction.objectStore("wallpapers").put(blob, wallpaperKey(chatId));
+            transaction.oncomplete = () => { database.close(); resolve(); };
+            transaction.onerror = () => { database.close(); reject(transaction.error || new Error("Couldn’t save this chat wallpaper.")); };
+            transaction.onabort = () => { database.close(); reject(transaction.error || new Error("Couldn’t save this chat wallpaper.")); };
+        });
+    }
+
+    async function removeWallpaper(chatId) {
+        const database = await wallpaperDatabase();
+        return new Promise((resolve, reject) => {
+            const transaction = database.transaction("wallpapers", "readwrite");
+            transaction.objectStore("wallpapers").delete(wallpaperKey(chatId));
+            transaction.oncomplete = () => { database.close(); resolve(); };
+            transaction.onerror = () => { database.close(); reject(transaction.error || new Error("Couldn’t clear this chat wallpaper.")); };
+            transaction.onabort = () => { database.close(); reject(transaction.error || new Error("Couldn’t clear this chat wallpaper.")); };
+        });
+    }
+
+    function savedWallpaper(chatId) {
+        try { return localStorage.getItem(wallpaperKey(chatId)) || "default"; }
+        catch { return "default"; }
+    }
+
+    function saveWallpaperChoice(chatId, choice) {
+        try { localStorage.setItem(wallpaperKey(chatId), choice); }
+        catch { throw new Error("Couldn’t save this chat wallpaper preference on this device."); }
+    }
+
+    async function applyChatWallpaper(chat = api.getActiveChat()) {
+        const surface = $("#conversation");
+        if (!surface) return;
+        if (activeWallpaperUrl) {
+            URL.revokeObjectURL(activeWallpaperUrl);
+            activeWallpaperUrl = "";
+        }
+        surface.removeAttribute("data-chat-wall");
+        surface.style.removeProperty("background-image");
+        surface.style.removeProperty("background-size");
+        surface.style.removeProperty("background-position");
+        if (!chat?.id) return;
+
+        const choice = savedWallpaper(chat.id);
+        if (choice !== "photo") {
+            if (choice !== "default") surface.dataset.chatWall = choice;
+            return;
+        }
+        const chatId = Number(chat.id);
+        try {
+            const image = await readWallpaper(chatId);
+            if (!image || Number(api.getActiveChat()?.id) !== chatId) return;
+            activeWallpaperUrl = URL.createObjectURL(image);
+            surface.dataset.chatWall = "photo";
+            surface.style.backgroundImage = `linear-gradient(rgba(18, 30, 24, .12), rgba(18, 30, 24, .12)), url("${activeWallpaperUrl}")`;
+            surface.style.backgroundSize = "cover";
+            surface.style.backgroundPosition = "center";
+        } catch (error) {
+            if (Number(api.getActiveChat()?.id) === chatId) showToast(error.message);
+        }
+    }
+
+    document.addEventListener("lol:chat-change", () => { applyChatWallpaper(); });
 
     /* =====================================================
        1. Sending photos and files
@@ -373,9 +472,20 @@
             const canTimer = !group || admin;
             const timerOptions = TIMERS.map(([seconds, label]) => `<option value="${seconds}"${Number(chat.disappear_seconds || 0) === seconds ? " selected" : ""}>${label}</option>`).join("");
             const memberRows = members.map((member) => `<li class="member-row" data-id="${member.id}"><span class="avatar avatar-sky">${member.avatar_url ? `<img src="${escapeAttribute(member.avatar_url)}" alt="">` : escapeHTML(member.initial)}</span><span class="member-name"><b>${escapeHTML(member.display_name)}${member.me ? " (You)" : ""}</b><small>@${escapeHTML(member.username)}${member.online ? " · online" : ""}</small></span>${member.role === "admin" ? '<span class="role-badge">Admin</span>' : ""}${admin && !member.me ? `<span class="member-actions"><button type="button" data-act="${member.role === "admin" ? "demote" : "promote"}" data-id="${member.id}">${member.role === "admin" ? "Remove admin" : "Make admin"}</button><button type="button" class="is-danger" data-act="remove" data-id="${member.id}">Remove</button></span>` : ""}</li>`).join("");
+            const selectedWallpaper = savedWallpaper(chat.id);
+            const wallpaperSection = !group ? `
+                <h3>Chat wallpaper</h3>
+                <div class="chat-wallpaper-options" role="radiogroup" aria-label="Chat wallpaper">
+                    <button type="button" data-wallpaper-choice="default" role="radio" aria-checked="${selectedWallpaper === "default"}">Default</button>
+                    ${wallpaperChoices.map((wall) => `<button type="button" data-wallpaper-choice="${wall}" role="radio" aria-checked="${selectedWallpaper === wall}" class="wall-choice wall-${wall}">${wall[0].toUpperCase()}${wall.slice(1)}</button>`).join("")}
+                    <button type="button" data-wallpaper-choice="photo" role="radio" aria-checked="${selectedWallpaper === "photo"}">Photo</button>
+                </div>
+                <label class="field chat-wallpaper-upload"><span>Choose a photo from this device (up to 5 MB)</span><input type="file" accept="image/png,image/jpeg,image/webp,image/gif" data-wallpaper-file></label>
+                <p class="hint">Only you see your chat wallpaper. Your photo stays on this device.</p>` : "";
             body.innerHTML = `
                 <div class="info-head"><span class="avatar avatar-sky">${api.avatarHTML(chat)}</span><div><h2>${escapeHTML(chat.title)}</h2><p>${group ? `${members.length} member${members.length === 1 ? "" : "s"}` : (chat.username ? `@${escapeHTML(chat.username)}` : "")}</p></div></div>
                 ${admin ? `<h3>Group name</h3><div class="inline-row"><input id="info-name" value="${escapeAttribute(chat.title)}" maxlength="80" aria-label="Group name"><button type="button" class="button button-primary" data-act="rename">Save</button></div>` : ""}
+                ${wallpaperSection}
                 <h3>Disappearing messages</h3>
                 <label class="field"><span class="sr-only">Disappearing messages</span><select id="info-timer"${canTimer ? "" : " disabled"}>${timerOptions}</select></label>
                 <p class="hint">${canTimer ? "New messages in this chat are deleted for everyone after the time you pick. People can still screenshot or copy them." : "Only group admins can change this."}</p>
@@ -397,6 +507,28 @@
         const reload = async () => { await load(); await api.refreshChats(); };
 
         body.addEventListener("change", async (event) => {
+            const fileInput = event.target.closest("[data-wallpaper-file]");
+            if (fileInput) {
+                const file = fileInput.files[0];
+                fileInput.value = "";
+                if (!file) return;
+                if (!["image/png", "image/jpeg", "image/webp", "image/gif"].includes(file.type)) {
+                    showToast("Choose a PNG, JPEG, GIF, or WebP photo.");
+                    return;
+                }
+                if (file.size === 0 || file.size > 5 * 1024 * 1024) {
+                    showToast("Choose a photo that is no larger than 5 MB.");
+                    return;
+                }
+                try {
+                    await writeWallpaper(first.id, file);
+                    saveWallpaperChoice(first.id, "photo");
+                    await applyChatWallpaper(currentChat());
+                    render(currentChat());
+                    showToast("Chat wallpaper updated");
+                } catch (error) { showToast(error.message); }
+                return;
+            }
             if (event.target.id !== "info-timer") return;
             try {
                 await request(`/api/chats/${first.id}`, { method: "PATCH", body: JSON.stringify({ disappear_seconds: Number(event.target.value) }) });
@@ -406,6 +538,27 @@
         });
 
         body.addEventListener("click", async (event) => {
+            const wallpaper = event.target.closest("[data-wallpaper-choice]");
+            if (wallpaper) {
+                const choice = wallpaper.dataset.wallpaperChoice;
+                try {
+                    if (!wallpaperChoices.includes(choice) && choice !== "photo" && choice !== "default") return;
+                    if (choice === "photo" && savedWallpaper(first.id) !== "photo") {
+                        showToast("Choose a photo from this device first.");
+                        return;
+                    }
+                    if (choice === "default" && savedWallpaper(first.id) === "photo") {
+                        await removeWallpaper(first.id);
+                    }
+                    saveWallpaperChoice(first.id, choice);
+                    await applyChatWallpaper(currentChat());
+                    body.querySelectorAll("[data-wallpaper-choice]").forEach((button) => {
+                        button.setAttribute("aria-checked", String(button.dataset.wallpaperChoice === choice));
+                    });
+                    showToast("Chat wallpaper updated");
+                } catch (error) { showToast(error.message); }
+                return;
+            }
             const button = event.target.closest("[data-act]");
             if (!button) return;
             const act = button.dataset.act;

@@ -2,6 +2,8 @@
 
 LOL is a responsive, WhatsApp-inspired messaging app built with Flask, Flask-SocketIO, SQLAlchemy, and vanilla JavaScript. This testable first milestone covers account access and profiles, user search/direct chats, real-time one-to-one messages and status ticks, and the activity-sorted chat list.
 
+General Settings includes profile access, sign-out, and light/dark display controls. Direct-chat info includes per-chat wallpaper choices, including a photo stored locally in the browser; image and video previews are kept compact in the message stream without altering uploaded files.
+
 ## Project plan and schema
 
 The ordered milestones and database design are documented in [docs/PLAN_AND_SCHEMA.md](docs/PLAN_AND_SCHEMA.md). Private media uploads use Cloudinary for photos and Cloudflare R2 for videos, voice notes, and files. Message records and storage references are saved in the database; media bytes remain in durable object storage rather than database rows.

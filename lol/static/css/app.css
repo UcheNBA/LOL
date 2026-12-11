@@ -1139,6 +1139,35 @@ textarea:focus-visible {
     background-color: #18251f;
     background-image: radial-gradient(rgba(0, 189, 145, .10) .8px, transparent .8px), radial-gradient(rgba(195, 220, 202, .04) .8px, transparent .8px);
 }
+:root .conversation[data-chat-wall="doodle"] {
+    background-color: #eaf3ed;
+    background-image: radial-gradient(rgba(0, 168, 132, .09) .8px, transparent .8px), radial-gradient(rgba(26, 93, 72, .045) .8px, transparent .8px);
+    background-position: 0 0, 9px 9px;
+    background-size: 18px 18px;
+}
+:root[data-theme="dark"] .conversation[data-chat-wall="doodle"] {
+    background-color: #18251f;
+    background-image: radial-gradient(rgba(0, 189, 145, .10) .8px, transparent .8px), radial-gradient(rgba(195, 220, 202, .04) .8px, transparent .8px);
+}
+:root .conversation[data-chat-wall="plain"] {
+    background-image: none;
+    background-color: color-mix(in srgb, var(--accent) 6%, var(--surface));
+}
+:root .conversation[data-chat-wall="aurora"] {
+    background-image:
+        radial-gradient(circle at 15% 20%, color-mix(in srgb, var(--accent) 30%, transparent), transparent 45%),
+        radial-gradient(circle at 85% 80%, color-mix(in srgb, #7c5cff 26%, transparent), transparent 50%);
+    background-color: var(--surface);
+    background-size: auto;
+    background-position: 0 0;
+}
+:root .conversation[data-chat-wall="night"] {
+    background-color: #0f1630;
+    background-image: radial-gradient(#fff 1px, transparent 1.2px), radial-gradient(rgba(255, 255, 255, .6) 1px, transparent 1.2px);
+    background-size: 90px 90px, 140px 140px;
+    background-position: 10px 20px, 60px 70px;
+}
+:root .conversation[data-chat-wall="photo"] { background-repeat: no-repeat; }
 
 .conversation-empty {
     position: absolute;
@@ -2895,6 +2924,9 @@ html.lol-splashing { overflow: hidden; }
 
 .lol-switch { display: flex; align-items: center; gap: 12px; padding: 8px 0; font-size: 15px; cursor: pointer; }
 .lol-switch input { width: 20px; height: 20px; accent-color: var(--accent); }
+.lol-account-actions { display: flex; align-items: center; gap: 10px; }
+.lol-account-actions .inline-form { margin: 0; }
+.lol-account-actions .nav-link { padding: 9px 12px; border: 1px solid var(--line); border-radius: 8px; color: var(--ink); background: transparent; cursor: pointer; }
 .lol-note { margin: 6px 0 0; padding: 9px 12px; border-radius: 8px; background: var(--accent-pale); font-size: 13px; }
 .lol-note[hidden] { display: none; }
 .lol-tips { margin: 0; padding-left: 18px; color: var(--muted); font-size: 14px; line-height: 1.8; }
@@ -3112,7 +3144,7 @@ html.lol-splashing { overflow: hidden; }
 .media-video-wrap {
     position: relative;
     isolation: isolate;
-    width: min(440px, 82vw);
+    width: min(300px, 70vw);
     max-width: 100%;
     padding: 0;
     overflow: hidden;
@@ -3147,7 +3179,7 @@ html.lol-splashing { overflow: hidden; }
     display: block;
     width: 100%;
     height: auto;
-    max-height: min(460px, 65vh);
+    max-height: min(320px, 52vh);
     object-fit: contain;
     opacity: 0;
     transition: opacity .22s ease;
@@ -3158,7 +3190,7 @@ html.lol-splashing { overflow: hidden; }
 .media-image:focus-visible { outline-offset: -3px; }
 .media-video-wrap {
     display: block;
-    width: min(440px, 84vw);
+    width: min(300px, 70vw);
     aspect-ratio: 16 / 9;
     background: #101512;
 }
