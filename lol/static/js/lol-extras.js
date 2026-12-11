@@ -188,21 +188,8 @@
     /* ---------- settings dialog ---------- */
 
     function initSettings() {
-        const head = $(".sidebar-head");
-        const plus = head && $(".new-chat-button", head);
         const topbarSettings = $("#general-settings");
         if (!topbarSettings) return;
-
-        let gear = null;
-        if (head && plus) {
-            gear = make("button", "icon-button", "⚙");
-            gear.type = "button";
-            gear.title = "Settings";
-            gear.setAttribute("aria-label", "General settings");
-            const actions = make("div", "lol-head-actions");
-            plus.before(actions);
-            actions.append(gear, plus);
-        }
 
         const dlg = make("dialog", "lol-settings");
         dlg.setAttribute("aria-labelledby", "lol-settings-title");
@@ -333,7 +320,6 @@
         });
 
         const openSettings = () => { sync(); showNote(""); dlg.showModal(); };
-        gear?.addEventListener("click", openSettings);
         topbarSettings.addEventListener("click", openSettings);
     }
 

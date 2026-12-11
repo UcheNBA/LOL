@@ -100,6 +100,7 @@ textarea:focus-visible {
     border-bottom: 1px solid var(--line);
     background: var(--page);
 }
+body.chat-open .topbar { display: none; }
 
 .wordmark {
     display: inline-flex;
@@ -2299,6 +2300,9 @@ textarea:focus-visible {
         z-index: 3;
         transform: none;
     }
+    .messenger.chat-open {
+        height: calc(100dvh - 47px);
+    }
 
     .sidebar-head {
         min-height: 78px;
@@ -2864,7 +2868,6 @@ html.lol-splashing { overflow: hidden; }
 :root[data-size="large"] .composer-input textarea { font-size: 17px; }
 
 /* ---- header actions, pinned and muted chats ---- */
-.lol-head-actions { display: flex; align-items: center; gap: 8px; }
 .chat-row.is-pinned .chat-row-top strong::after { content: " 📌"; font-size: .8em; }
 .chat-row.is-muted .chat-row-top strong::after { content: " 🔕"; font-size: .8em; }
 .chat-row.is-pinned.is-muted .chat-row-top strong::after { content: " 📌 🔕"; }
@@ -3865,7 +3868,6 @@ html.lol-splashing { overflow: hidden; }
 .dialog-dismiss .icon-button, .dlg-close .icon-button, .lol-settings-close .icon-button { --ics: 18px; }
 .st-un { display: grid; place-items: center; color: #d4a017; --ics: 18px; }
 .lol-find button { display: grid; place-items: center; --ics: 16px; }
-.lol-head-actions .icon-button { --ics: 20px; }
 .pick-mark { font-size: 0; color: var(--accent-deep); }
 .pick-mark::before {
     content: "";

@@ -393,6 +393,7 @@
         stopVoice();
         activeChat = null;
         shell.classList.remove("chat-open");
+        document.body.classList.remove("chat-open");
         document.querySelector("#conversation-empty").hidden = false;
         document.querySelector("#conversation-active").hidden = true;
         document.dispatchEvent(new CustomEvent("lol:chat-change"));
@@ -1430,6 +1431,7 @@
         document.querySelector("#conversation-active").hidden = false;
         refreshHeader();
         shell.classList.add("chat-open");
+        document.body.classList.add("chat-open");
     }
 
     function beginOpen(chat) {
@@ -1633,6 +1635,7 @@
         leaveChat();
         activeChat = null;
         shell.classList.remove("chat-open");
+        document.body.classList.remove("chat-open");
         document.dispatchEvent(new CustomEvent("lol:chat-change"));
         renderChatList();
         updateJump();
