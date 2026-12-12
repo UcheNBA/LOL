@@ -354,18 +354,23 @@ def test_media_uploads_are_persistent_and_ignore_disappearing_timers(
         assert db.session.get(Message, message_id).media_url == stored
 
     socket_client = socketio.test_client(app, flask_test_client=client)
-    deleted = socket_client.emit("message:delete", {
-        "message_id": message_id, "scope": "everyone",
-    }, callback=True)
     hidden = socket_client.emit("message:delete", {
         "message_id": message_id, "scope": "me",
     }, callback=True)
-    assert not deleted["ok"]
-    assert not hidden["ok"]
+    assert hidden["ok"]
     with app.app_context():
         message = db.session.get(Message, message_id)
         assert message.deleted_at is None
         assert message.media_url == stored
+
+    deleted = socket_client.emit("message:delete", {
+        "message_id": message_id, "scope": "everyone",
+    }, callback=True)
+    assert deleted["ok"]
+    with app.app_context():
+        message = db.session.get(Message, message_id)
+        assert message.deleted_at is not None
+        assert message.media_url is None
     socket_client.disconnect()
 
 

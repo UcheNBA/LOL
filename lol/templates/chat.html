@@ -98,13 +98,17 @@
         <p class="search-hint">Type at least 2 characters to find people.</p>
     </div>
 </dialog>
-<dialog class="lightbox" id="photo-viewer" aria-label="Full-size photo">
-    <div class="lightbox-toolbar"><span id="photo-viewer-name">Photo</span><button class="lightbox-close"
-            type="button" data-lightbox-close aria-label="Close photo">×</button></div>
-    <img id="photo-viewer-image" alt="">
+<dialog class="lightbox" id="photo-viewer" aria-label="Media viewer">
+    <div class="lightbox-toolbar"><span id="photo-viewer-name">Media</span>
+        <div class="lightbox-actions"><button class="lightbox-delete" type="button" data-lightbox-delete
+                aria-label="Delete media" title="Delete media">Delete</button><button class="lightbox-close"
+                type="button" data-lightbox-close aria-label="Close media viewer">×</button></div>
+    </div>
+    <img id="photo-viewer-image" alt="" hidden>
+    <video id="photo-viewer-video" controls playsinline hidden></video>
 </dialog>
 <script defer src="https://cdn.socket.io/4.8.1/socket.io.min.js" crossorigin="anonymous"></script>
 <script id="initial-chats" type="application/json">{{ chats | tojson }}</script>
-<script defer src="{{ url_for('static', filename='js/chat.js', v=11) }}"></script>
+<script defer src="{{ url_for('static', filename='js/chat.js', v=12) }}"></script>
 <script defer src="{{ url_for('static', filename='js/chat-plus.js', v=4) }}"></script>
 {% endblock %}

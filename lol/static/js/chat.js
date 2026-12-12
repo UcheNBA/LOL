@@ -437,9 +437,8 @@
         if (!message.id || message.deleted) return "";
         const mine = isOwnMessage(message);
         const canEdit = mine && (message.kind || "text") === "text";
-        const canDelete = !["image", "video", "voice", "file"].includes(message.kind);
         const button = (action, label, icon) => `<button class="message-action" type="button" data-action="${action}" data-message-id="${message.id}" aria-label="${label}" title="${label}">${icon}</button>`;
-        return `<div class="message-actions">${button("react", "React to message", "＋")}${button("reply", "Reply", "↩")}${button("star", message.starred ? "Remove star" : "Star message", "★")}${canEdit ? button("edit", "Edit message", "✎") : ""}${canDelete ? button("delete", "Delete message", "🗑") : ""}</div>`;
+        return `<div class="message-actions">${button("react", "React to message", "＋")}${button("reply", "Reply", "↩")}${button("star", message.starred ? "Remove star" : "Star message", "★")}${canEdit ? button("edit", "Edit message", "✎") : ""}${button("delete", "Delete message", "🗑")}</div>`;
     }
 
     function replyQuoteHTML(message) {
@@ -455,18 +454,52 @@
         return `<button class="reaction-chip${reaction.reacted ? " is-selected" : ""}" type="button" data-action="react-chip" data-message-id="${messageId}" data-emoji="${escapeAttribute(reaction.emoji)}" aria-label="${escapeAttribute(reaction.emoji)} reaction, ${reaction.count}">${escapeHTML(reaction.emoji)} <span>${reaction.count}</span></button>`;
     }
 
-    function openLightbox(url, name) {
+    function closeLightbox() {
+        if (photoViewer.open) photoViewer.close();
+    }
+
+    function openLightbox(url, name, kind = "image", messageId = "") {
         const image = photoViewer.querySelector("#photo-viewer-image");
-        image.src = url;
-        image.alt = name || "Full-size photo";
+        const video = photoViewer.querySelector("#photo-viewer-video");
+        const deleteButton = photoViewer.querySelector("[data-lightbox-delete]");
+        const isVideo = kind === "video";
+        image.hidden = isVideo;
+        video.hidden = !isVideo;
+        video.pause();
+        if (isVideo) {
+            video.src = url;
+            video.setAttribute("aria-label", name || "Full-size video");
+            image.removeAttribute("src");
+        } else {
+            image.src = url;
+            image.alt = name || "Full-size photo";
+            video.removeAttribute("src");
+        }
         photoViewer.querySelector("#photo-viewer-name").textContent = name || "Photo";
+        deleteButton.hidden = !messageId;
+        deleteButton.dataset.messageId = messageId;
+        photoViewer.dataset.messageId = messageId;
         if (!photoViewer.open) photoViewer.showModal();
     }
 
     photoViewer.addEventListener("click", (event) => {
-        if (event.target === photoViewer || event.target.closest("[data-lightbox-close]")) {
-            photoViewer.close();
+        if (event.target === photoViewer || event.target.closest("[data-lightbox-close]")) closeLightbox();
+        const deleteButton = event.target.closest("[data-lightbox-delete]");
+        if (deleteButton?.dataset.messageId) {
+            const messageId = deleteButton.dataset.messageId;
+            closeLightbox();
+            confirmDelete(messageId);
         }
+    });
+    photoViewer.addEventListener("close", () => {
+        const video = photoViewer.querySelector("#photo-viewer-video");
+        const deleteButton = photoViewer.querySelector("[data-lightbox-delete]");
+        video.pause();
+        video.removeAttribute("src");
+        photoViewer.querySelector("#photo-viewer-image").removeAttribute("src");
+        deleteButton.dataset.messageId = "";
+        deleteButton.hidden = true;
+        photoViewer.dataset.messageId = "";
     });
 
     function mediaHTML(message) {
@@ -475,10 +508,10 @@
         const url = escapeAttribute(media.url);
         const name = escapeAttribute(media.name);
         if (message.kind === "image") {
-            return `<button class="media-image" type="button" data-lightbox="${url}" data-name="${name}" aria-label="Open photo ${name}"><img src="${url}" alt="${name}" loading="lazy"></button>`;
+            return `<button class="media-image" type="button" data-lightbox="${url}" data-kind="image" data-message-id="${message.id}" data-name="${name}" aria-label="Open photo ${name}"><img src="${url}" alt="${name}" loading="lazy"></button>`;
         }
         if (message.kind === "video") {
-            return `<div class="media-video-wrap"><video class="media-video" src="${url}" controls preload="metadata" playsinline aria-label="Video ${name}"></video></div>`;
+            return `<div class="media-video-wrap"><video class="media-video" src="${url}" controls preload="metadata" playsinline aria-label="Video ${name}"></video><button class="media-video-expand" type="button" data-lightbox="${url}" data-kind="video" data-message-id="${message.id}" data-name="${name}" aria-label="Open video ${name}" title="Open video">⛶</button></div>`;
         }
         if (message.kind === "voice") {
             return `<div class="voice" data-voice="${url}" data-duration="${Number(media.duration) || 0}"><button class="voice-play" type="button" aria-label="Play voice message"><span class="v-play">▶</span><span class="v-pause">❚❚</span></button><div class="voice-track" role="progressbar" aria-label="Voice message progress"><i></i></div><span class="voice-time">${clockText(media.duration)}</span></div>`;
@@ -900,6 +933,7 @@
         patchCached(data.chat_id, id, { deleted: true, body: "", media: null, reactions: [] });
         const row = stream.querySelector(`.message-row[data-message-id="${id}"]`);
         if (row) row.innerHTML = bubbleHTML(message);
+        if (photoViewer.dataset.messageId === id) closeLightbox();
         stream.querySelectorAll(`.reply-quote[data-jump="${id}"] span`).forEach((node) => { node.textContent = "Message deleted"; });
         if (replyTo && String(replyTo.id) === id) cancelReply();
         if (editingMessageId && String(editingMessageId) === id) cancelEditing();
@@ -1230,7 +1264,6 @@
         const message = messageCache.get(String(messageId)) || {};
         const mine = row.classList.contains("message-mine");
         const canEdit = mine && (message.kind || "text") === "text";
-        const canDelete = !["image", "video", "voice", "file"].includes(message.kind);
         const bubble = row.querySelector(".message-bubble").getBoundingClientRect();
         const reach = RING + ITEM / 2 + 14;
         const rawX = point && point.x > 0 ? point.x : bubble.left + bubble.width / 2;
@@ -1249,7 +1282,7 @@
             <button type="button" class="wheel-close" data-close aria-label="Close reactions">✕</button>
             <div class="wheel-items"></div>
             <div class="wheel-hub"><button type="button" data-cat="-1" aria-label="Previous group">‹</button><div class="wheel-hub-info"><span class="wheel-hub-icon"></span><small class="wheel-hub-name"></small></div><button type="button" data-cat="1" aria-label="Next group">›</button></div>
-            <div class="wheel-actions">${action("reply", "↩", "Reply")}${message.body ? action("copy", "⧉", "Copy") : ""}${canEdit ? action("edit", "✎", "Edit") : ""}${action("star", message.starred ? "★" : "☆", message.starred ? "Unstar" : "Star")}${canDelete ? action("delete", "🗑", "Delete", "is-danger") : ""}</div>`;
+            <div class="wheel-actions">${action("reply", "↩", "Reply")}${message.body ? action("copy", "⧉", "Copy") : ""}${canEdit ? action("edit", "✎", "Edit") : ""}${action("star", message.starred ? "★" : "☆", message.starred ? "Unstar" : "Star")}${action("delete", "🗑", "Delete", "is-danger")}</div>`;
         const items = emojiPicker.querySelector(".wheel-items");
         wheel.slots = Array.from({ length: 15 }, () => {
             const slot = document.createElement("button");
@@ -1702,7 +1735,7 @@
         }
         const photo = event.target.closest("[data-lightbox]");
         if (photo) {
-            openLightbox(photo.dataset.lightbox, photo.dataset.name);
+            openLightbox(photo.dataset.lightbox, photo.dataset.name, photo.dataset.kind, photo.dataset.messageId);
             return;
         }
         if (event.target.closest("a, .voice, video")) return;       // links, files and videos do their own thing
