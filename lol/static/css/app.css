@@ -3170,11 +3170,11 @@ html.lol-splashing { overflow: hidden; }
 .media-video-wrap {
     position: relative;
     isolation: isolate;
-    width: min(300px, 70vw);
+    width: min(240px, 62vw);
     max-width: 100%;
     padding: 0;
     overflow: hidden;
-    border: 1px solid color-mix(in srgb, var(--line) 82%, transparent);
+    border: 0;
     border-radius: 12px;
     background: var(--surface-soft);
 }
@@ -3204,7 +3204,6 @@ html.lol-splashing { overflow: hidden; }
 }
 .media-image:hover {
     transform: translateY(-1px);
-    border-color: color-mix(in srgb, var(--accent) 45%, var(--line));
 }
 .media-image::before,
 .media-video-wrap::before {
@@ -3234,7 +3233,7 @@ html.lol-splashing { overflow: hidden; }
 .media-image:focus-visible { outline-offset: -3px; }
 .media-video-wrap {
     display: block;
-    width: min(300px, 70vw);
+    width: min(240px, 62vw);
     aspect-ratio: 16 / 9;
     background: #101512;
 }
