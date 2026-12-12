@@ -335,10 +335,18 @@
     }
 
     function filterChats() {
-        const query = document.querySelector("#chat-filter").value.trim().toLowerCase();
+        const query = document.querySelector("#chat-filter").value
+            .trim()
+            .toLocaleLowerCase()
+            .normalize("NFD")
+            .replace(/[\u0300-\u036f]/g, "");
         let visible = 0;
         list.querySelectorAll(".chat-row").forEach((row) => {
-            const match = !query || row.dataset.search.includes(query);
+            const searchable = `${row.querySelector(".chat-row-top strong")?.textContent || ""} ${row.dataset.search || ""}`
+                .toLocaleLowerCase()
+                .normalize("NFD")
+                .replace(/[\u0300-\u036f]/g, "");
+            const match = !query || searchable.includes(query);
             row.hidden = !match;
             if (match) visible += 1;
         });
@@ -514,7 +522,7 @@
             return `<div class="media-video-wrap"><video class="media-video" src="${url}" controls preload="metadata" playsinline aria-label="Video ${name}"></video><button class="media-video-expand" type="button" data-lightbox="${url}" data-kind="video" data-message-id="${message.id}" data-name="${name}" aria-label="Open video ${name}" title="Open video">⛶</button></div>`;
         }
         if (message.kind === "voice") {
-            return `<div class="voice" data-voice="${url}" data-duration="${Number(media.duration) || 0}"><button class="voice-play" type="button" aria-label="Play voice message"><span class="v-play">▶</span><span class="v-pause">❚❚</span></button><div class="voice-track" role="progressbar" aria-label="Voice message progress"><i></i></div><span class="voice-time">${clockText(media.duration)}</span></div>`;
+            return `<div class="voice" data-voice="${url}" data-duration="${Number(media.duration) || 0}"><button class="voice-play" type="button" aria-label="Play voice message"><span class="v-play">▶</span><span class="v-pause">❚❚</span></button><div class="voice-body"><div class="voice-wave" aria-hidden="true">${Array.from({ length: 18 }, (_, index) => `<i style="--wave:${(index * 7 + 5) % 13 + 5}px"></i>`).join("")}</div><div class="voice-track" role="progressbar" aria-label="Voice message progress"><i></i></div><span class="voice-time">${clockText(media.duration)}</span></div></div>`;
         }
         return `<a class="media-file" href="${url}" download="${name}"><span class="file-icon" aria-hidden="true">${fileIcon(media.name)}</span><span class="file-meta"><b>${escapeHTML(media.name)}</b><small>${formatBytes(media.size)}</small></span><span class="file-dl" aria-hidden="true">⬇</span></a>`;
     }
@@ -1634,7 +1642,9 @@
         dialog.showModal();
         document.querySelector("#people-query").focus();
     }));
-    document.querySelector("#chat-filter").addEventListener("input", filterChats);
+    const chatFilter = document.querySelector("#chat-filter");
+    chatFilter.addEventListener("input", filterChats);
+    chatFilter.addEventListener("search", filterChats);
     document.querySelector("#people-query").addEventListener("input", (event) => {
         window.clearTimeout(searchTimer);
         searchTimer = window.setTimeout(() => searchPeople(event.target.value), 180);

@@ -953,6 +953,9 @@ body.chat-open .back-button {
     cursor: pointer;
     transition: background .15s;
 }
+.chat-row[hidden] {
+    display: none !important;
+}
 
 .chat-row:hover {
     background: var(--surface-soft);
@@ -3251,24 +3254,57 @@ html.lol-splashing { overflow: hidden; }
 .media-video-wrap.is-loaded .media-video { opacity: 1; }
 
 /* ---- voice notes ---- */
-.voice { display: flex; align-items: center; gap: 10px; min-width: 210px; padding: 2px 0; }
+.voice {
+    width: min(270px, 72vw);
+    max-width: 100%;
+    padding: 7px 9px 7px 7px;
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    border-radius: 18px;
+    background: color-mix(in srgb, var(--accent) 10%, var(--surface));
+}
 .voice-play {
     flex: none;
-    width: 38px;
-    height: 38px;
+    width: 42px;
+    height: 42px;
     display: grid;
     place-items: center;
     border-radius: 50%;
     color: #fff;
     background: var(--accent);
+    box-shadow: 0 6px 16px color-mix(in srgb, var(--accent) 30%, transparent);
     cursor: pointer;
+}
+.voice-body {
+    min-width: 0;
+    flex: 1;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 7px 9px;
+}
+.voice-wave {
+    grid-column: 1 / -1;
+    height: 22px;
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    overflow: hidden;
+    opacity: .62;
+}
+.voice-wave i {
+    width: 2px;
+    height: var(--wave);
+    flex: 0 0 2px;
+    border-radius: 2px;
+    background: var(--accent);
 }
 .voice-play .v-pause { display: none; font-size: 11px; letter-spacing: -1px; }
 .voice.is-playing .v-play { display: none; }
 .voice.is-playing .v-pause { display: inline; }
 .voice-track {
     position: relative;
-    flex: 1;
     height: 6px;
     border-radius: 99px;
     background: color-mix(in srgb, var(--ink) 18%, transparent);
@@ -3276,7 +3312,13 @@ html.lol-splashing { overflow: hidden; }
 }
 .voice-track::before { content: ""; position: absolute; inset: -10px 0; }
 .voice-track i { position: absolute; inset: 0 auto 0 0; width: 0; border-radius: inherit; background: var(--accent); }
-.voice-time { min-width: 34px; color: var(--muted); font: 11px var(--mono); }
+.voice-time {
+    min-width: 38px;
+    color: var(--muted);
+    font: 600 11px/1 var(--mono);
+    text-align: right;
+    white-space: nowrap;
+}
 
 /* ---- files ---- */
 .media-file {
