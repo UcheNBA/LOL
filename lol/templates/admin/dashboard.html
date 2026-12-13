@@ -1,0 +1,78 @@
+{% extends 'admin/base.html' %}
+{% block title %}Overview | LOL Admin{% endblock %}
+{% block content %}
+<header class="admin-head">
+    <div>
+        <p class="eyebrow">SYSTEM OVERVIEW</p>
+        <h1>Good afternoon, {{ current_user.display_name.split()[0] }}.</h1>
+        <p>Monitor activity, community help, and account health.</p>
+    </div>
+    <span class="system-state"><i></i> System online</span>
+</header>
+<section class="metric-grid" aria-label="Application metrics">
+    <article><span>Users</span><strong>{{ users }}</strong><small>{{ active_users }} active in 24 hours</small>
+    </article>
+    <article><span>Messages</span><strong>{{ messages }}</strong><small>{{ messages_today }} in the last 24
+            hours</small></article>
+    <article><span>Chats</span><strong>{{ chats }}</strong><small>Direct and group conversations</small></article>
+    <article><span>Help posts</span><strong>{{ open_help }}</strong><small>{{ help_posts }} total posts</small>
+    </article>
+</section>
+<section class="admin-grid">
+    <article class="admin-panel">
+        <div class="panel-head">
+            <div>
+                <p class="eyebrow">COMMUNITY</p>
+                <h2>Latest help activity</h2>
+            </div><span>{{ open_help }} open</span>
+        </div>
+        {% if recent_help %}<div class="admin-table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Post</th>
+                        <th>Category</th>
+                        <th>Status</th>
+                        <th>Created</th>
+                    </tr>
+                </thead>
+                <tbody>{% for post in recent_help %}<tr>
+                        <td><strong>{{ post.title }}</strong><small>{{ post.location }}</small></td>
+                        <td>{{ post.category|title }}</td>
+                        <td><span class="status-pill status-{{ post.status }}">{{ post.status.replace('_', ' ')|title
+                                }}</span></td>
+                        <td>{{ post.created_at.strftime('%b %d, %H:%M') }}</td>
+                    </tr>{% endfor %}</tbody>
+            </table>
+        </div>{% else %}<p class="empty-admin">No help posts yet.</p>{% endif %}
+    </article>
+    <article class="admin-panel">
+        <div class="panel-head">
+            <div>
+                <p class="eyebrow">ACCOUNTS</p>
+                <h2>Newest users</h2>
+            </div><span>{{ users }} total</span>
+        </div>
+        <ul class="account-list">{% for user in recent_users %}<li><span class="admin-avatar">{{
+                    user.display_name[:1]|upper }}</span>
+                <div><strong>{{ user.display_name }}</strong><small>@{{ user.username }} · {{ user.admin_role|title
+                        }}</small></div><span class="account-state {{ 'is-offline' if not user.is_active else '' }}">{{
+                    'Inactive' if not user.is_active else 'Active' }}</span>
+            </li>{% else %}<li class="empty-admin">No users yet.</li>{% endfor %}</ul>
+    </article>
+</section>
+<section class="admin-panel audit-panel">
+    <div class="panel-head">
+        <div>
+            <p class="eyebrow">SECURITY</p>
+            <h2>Administrative audit log</h2>
+        </div>
+    </div>
+    {% if audit_log %}<ol class="audit-list">{% for entry in audit_log %}<li><span>{{ entry.created_at.strftime('%b %d,
+                %H:%M') }}</span>
+            <div><strong>{{ entry.action.replace('_', ' ')|title }}</strong>
+                <p>{{ entry.details or entry.target_type }}</p>
+            </div>
+        </li>{% endfor %}</ol>{% else %}<p class="empty-admin">No administrative actions recorded.</p>{% endif %}
+</section>
+{% endblock %}

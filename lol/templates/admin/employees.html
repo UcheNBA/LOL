@@ -1,0 +1,79 @@
+{% extends 'admin/base.html' %}
+{% block title %}Employees | LOL Admin{% endblock %}
+{% block content %}
+<header class="admin-head">
+    <div>
+        <p class="eyebrow">TEAM ACCESS</p>
+        <h1>Employee management</h1>
+        <p>Add moderators and administrators with limited, auditable permissions.</p>
+    </div>
+</header>
+{% if temporary_password %}<section class="credential-card">
+    <div>
+        <p class="eyebrow">ONE-TIME PASSWORD</p>
+        <h2>{{ temporary_employee }}</h2>
+        <p>Copy this password now. It will not be shown again.</p>
+    </div><code>{{ temporary_password }}</code>
+</section>{% endif %}
+<section class="admin-grid employee-grid">
+    <article class="admin-panel">
+        <div class="panel-head">
+            <div>
+                <p class="eyebrow">ADD TEAM MEMBER</p>
+                <h2>Create employee account</h2>
+            </div>
+        </div>
+        <form class="employee-form" method="post" action="{{ url_for('admin.create_employee') }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <label>Full name<input name="display_name" maxlength="80" required placeholder="Employee name"></label>
+            <label>Username<input name="username" maxlength="32" required placeholder="employee_name"></label>
+            <label>Email<input type="email" name="email" required placeholder="employee@example.com"></label>
+            <label>Role<select name="role">
+                    <option value="moderator">Moderator</option>
+                    <option value="admin">Administrator</option>
+                </select></label>
+            <p class="form-note">Moderators can monitor the app. Administrators can manage employees and accounts.</p>
+            <button class="button button-primary" type="submit">Create employee</button>
+        </form>
+    </article>
+    <article class="admin-panel">
+        <div class="panel-head">
+            <div>
+                <p class="eyebrow">TEAM</p>
+                <h2>Current employees</h2>
+            </div><span>{{ employees|length }} staff</span>
+        </div>
+        <div class="employee-list">{% for employee in employees %}<article><span class="admin-avatar">{{
+                    employee.display_name[:1]|upper }}</span>
+                <div class="employee-copy"><strong>{{ employee.display_name }}</strong><small>@{{ employee.username }} ·
+                        {{ employee.email }}</small></div><span
+                    class="account-state {{ 'is-offline' if not employee.is_active else '' }}">{{ 'Inactive' if not
+                    employee.is_active else 'Active' }}</span>{% if employee.id != current_user.id and
+                employee.is_active %}<form method="post"
+                    action="{{ url_for('admin.change_employee_role', user_id=employee.id) }}"><input type="hidden"
+                        name="csrf_token" value="{{ csrf_token() }}"><select name="role"
+                        aria-label="Role for {{ employee.display_name }}">
+                        <option value="moderator" {{ 'selected' if employee.admin_role=='moderator' }}>Moderator
+                        </option>
+                        <option value="admin" {{ 'selected' if employee.admin_role=='admin' }}>Administrator</option>
+                    </select><button type="submit">Update</button></form>
+                <form method="post" action="{{ url_for('admin.deactivate_employee', user_id=employee.id) }}"><input
+                        type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="danger-button"
+                        type="submit">Deactivate</button></form>{% endif %}
+            </article>{% else %}<p class="empty-admin">No employees added yet.</p>{% endfor %}</div>
+    </article>
+</section>
+<section class="admin-panel audit-panel">
+    <div class="panel-head">
+        <div>
+            <p class="eyebrow">AUDIT</p>
+            <h2>Employee activity</h2>
+        </div>
+    </div>{% if audit_log %}<ol class="audit-list">{% for entry in audit_log %}<li><span>{{
+                entry.created_at.strftime('%b %d, %H:%M') }}</span>
+            <div><strong>{{ entry.action.replace('_', ' ')|title }}</strong>
+                <p>{{ entry.details }}</p>
+            </div>
+        </li>{% endfor %}</ol>{% else %}<p class="empty-admin">No employee actions recorded.</p>{% endif %}
+</section>
+{% endblock %}

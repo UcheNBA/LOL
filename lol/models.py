@@ -22,6 +22,12 @@ class User(UserMixin, db.Model):
     display_name = db.Column(db.String(80), nullable=False)
     avatar_url = db.Column(db.String(2048))
     about = db.Column(db.String(280), nullable=False, default="")
+    admin_role = db.Column(db.String(16), nullable=False,
+                           default="member", server_default="member")
+    is_active = db.Column(db.Boolean, nullable=False,
+                          default=True, server_default="1")
+    must_change_password = db.Column(db.Boolean, nullable=False,
+                                     default=False, server_default="0")
     last_seen_at = db.Column(db.DateTime(timezone=True))
     created_at = db.Column(db.DateTime(timezone=True),
                            nullable=False, default=utcnow)
@@ -228,3 +234,17 @@ class HelpPost(db.Model):
     completed_at = db.Column(db.DateTime(timezone=True))
     owner = db.relationship("User", foreign_keys=[owner_id])
     helper = db.relationship("User", foreign_keys=[helper_id])
+
+
+class AdminAudit(db.Model):
+    __tablename__ = "admin_audits"
+    id = db.Column(db.Integer, primary_key=True)
+    actor_id = db.Column(db.Integer, db.ForeignKey(
+        "user.id", ondelete="SET NULL"), index=True)
+    action = db.Column(db.String(64), nullable=False)
+    target_type = db.Column(db.String(32), nullable=False)
+    target_id = db.Column(db.Integer)
+    details = db.Column(db.String(500), nullable=False, default="")
+    created_at = db.Column(db.DateTime(timezone=True),
+                           nullable=False, default=utcnow, index=True)
+    actor = db.relationship("User")

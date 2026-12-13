@@ -103,12 +103,33 @@ def login():
         except ValueError:
             pass
         user = db.session.scalar(select(User).where(or_(*identity_checks)))
-        if user and user.check_password(password):
+        if user and user.is_active and user.check_password(password):
             login_user(user, remember=request.form.get("remember") == "on")
+            if user.must_change_password:
+                return redirect(url_for("auth.change_password"))
             next_url = request.args.get("next", "")
             return redirect(next_url if next_url.startswith("/") and not next_url.startswith("//") else url_for("main.index"))
         flash("Check your sign-in details and try again.", "error")
     return render_template("auth/login.html")
+
+
+@auth_bp.route("/change-password", methods=["GET", "POST"])
+@login_required
+def change_password():
+    if request.method == "POST":
+        password = request.form.get("password", "")
+        confirmation = request.form.get("confirmation", "")
+        if len(password) < 10:
+            flash("Use a password with at least 10 characters.", "error")
+        elif password != confirmation:
+            flash("The passwords do not match.", "error")
+        else:
+            current_user.set_password(password)
+            current_user.must_change_password = False
+            db.session.commit()
+            flash("Your password has been updated.", "success")
+            return redirect(url_for("main.index"))
+    return render_template("auth/change_password.html")
 
 
 @auth_bp.post("/logout")

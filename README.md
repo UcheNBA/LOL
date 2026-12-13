@@ -33,6 +33,16 @@ python run.py
 
 Open `http://127.0.0.1:5000`. SQLite creates `instance/lol.sqlite` automatically. The application can be installed from a supporting browser using the PWA install control.
 
+## Admin console
+
+1. Register the account that will own the app.
+2. Set `ADMIN_EMAIL` to that account's email and restart the app. The account is promoted to administrator during startup.
+3. Open `/admin` to view system metrics, recent users, community-help activity, and administrative audit history.
+4. Administrators can add moderators or other administrators from `/admin/employees`. New staff receive a one-time password and must change it before using the app.
+5. Moderators can monitor the dashboard but cannot create or deactivate employees.
+
+Keep `ADMIN_EMAIL` only in the deployment environment and never commit it. For production, use separate admin accounts and enable HTTPS before granting staff access.
+
 ## Demo data
 
 In a second terminal, run:
@@ -56,6 +66,7 @@ Tests cover password hashing and account flows, profile editing, direct-chat cre
 | Variable | Purpose | Local default |
 | --- | --- | --- |
 | `SECRET_KEY` | Flask session and CSRF signing key. Set a long random value and never commit it. | Random per process if omitted |
+| `ADMIN_EMAIL` | Existing account email to promote to the initial admin role at startup. Remove after bootstrap or keep it for managed deployments. | unset |
 | `DATABASE_URL` | SQLAlchemy connection string. SQLite is the development default; use Render PostgreSQL in production. | `sqlite:///lol.sqlite` |
 | `SESSION_COOKIE_SECURE` | Set to `1` when served over HTTPS. | `0` |
 | `MAIL_SERVER` | SMTP hostname for password reset delivery. | unset |

@@ -94,7 +94,8 @@ def create_app(test_config=None):
 
     @login_manager.user_loader
     def load_user(user_id):
-        return db.session.get(User, int(user_id))
+        user = db.session.get(User, int(user_id))
+        return user if user and user.is_active else None
 
     @app.errorhandler(413)
     def too_large(error):
@@ -104,12 +105,14 @@ def create_app(test_config=None):
     def healthz():
         return jsonify({"ok": True})
 
+    from .admin import admin_bp
     from .auth import auth_bp
     from .main import main_bp
     from .chats import chats_bp
     from .help_exchange import help_bp
     from .media import media_bp
     from .realtime import register_socket_handlers
+    app.register_blueprint(admin_bp)
     app.register_blueprint(auth_bp)
     app.register_blueprint(main_bp)
     app.register_blueprint(chats_bp)
@@ -120,6 +123,15 @@ def create_app(test_config=None):
     with app.app_context():
         db.create_all()          # creates the new message_star table
         migrate_additive_columns()
+        admin_email = os.environ.get("ADMIN_EMAIL", "").strip().lower()
+        if admin_email:
+            bootstrap_admin = db.session.scalar(
+                User.__table__.select().where(User.email == admin_email))
+            if bootstrap_admin:
+                db.session.execute(
+                    db.update(User).where(User.id == bootstrap_admin.id)
+                    .values(admin_role="admin"))
+                db.session.commit()
 
     # one background job that deletes disappeared messages and their files
     if not test_config and (not app.debug or os.environ.get("WERKZEUG_RUN_MAIN") == "true"):
@@ -132,14 +144,18 @@ def create_app(test_config=None):
 def migrate_additive_columns():
     from .models import Chat, Message, User
 
-    database_url = str(db.engine.url)
-    if database_url in {"sqlite://", "sqlite:///:memory:"}:
-        return
     inspector = db.inspect(db.engine)
     dialect = db.engine.dialect.name
     timestamp_type = "TIMESTAMP WITH TIME ZONE" if dialect == "postgresql" else "DATETIME"
+    boolean_type = "BOOLEAN NOT NULL DEFAULT 1" if dialect == "sqlite" else "BOOLEAN NOT NULL DEFAULT TRUE"
+    boolean_false_type = "BOOLEAN NOT NULL DEFAULT 0" if dialect == "sqlite" else "BOOLEAN NOT NULL DEFAULT FALSE"
     additions = {
-        User.__tablename__: {"last_seen_at": timestamp_type},
+        User.__tablename__: {
+            "last_seen_at": timestamp_type,
+            "admin_role": "VARCHAR(16) NOT NULL DEFAULT 'member'",
+            "is_active": boolean_type,
+            "must_change_password": boolean_false_type,
+        },
         Message.__tablename__: {
             "edited_at": timestamp_type,
             "deleted_at": timestamp_type,

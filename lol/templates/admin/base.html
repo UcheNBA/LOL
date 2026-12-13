@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
+    <title>{% block title %}Admin | LOL{% endblock %}</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css', v=16) }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/admin.css', v=1) }}">
+</head>
+
+<body class="admin-page">
+    <aside class="admin-sidebar">
+        <a class="wordmark" href="{{ url_for('admin.dashboard') }}"><span class="wordmark-name">LOL</span><span
+                class="wordmark-period">.</span><small>ADMIN</small></a>
+        <nav aria-label="Admin navigation">
+            <a href="{{ url_for('admin.dashboard') }}"
+                class="{% if request.endpoint == 'admin.dashboard' %}is-active{% endif %}">Overview</a>
+            {% if current_user.admin_role == 'admin' %}<a href="{{ url_for('admin.employees') }}"
+                class="{% if request.endpoint == 'admin.employees' %}is-active{% endif %}">Employees</a>{% endif %}
+            <a href="{{ url_for('main.index') }}">Open app</a>
+        </nav>
+        <div class="admin-account"><strong>{{ current_user.display_name }}</strong><span>{{
+                current_user.admin_role|title }}</span></div>
+    </aside>
+    <main class="admin-main">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}<div class="admin-flashes">{% for category, message in messages %}<p
+                class="admin-flash admin-flash-{{ category }}">{{ message }}</p>{% endfor %}</div>{% endif %}
+        {% endwith %}
+        {% block content %}{% endblock %}
+    </main>
+</body>
+
+</html>
