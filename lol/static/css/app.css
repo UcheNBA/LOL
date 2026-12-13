@@ -4801,9 +4801,186 @@ html.lol-splashing {
 
 .shared-media:hover,
 .shared-file:hover,
-.shared-link:hover {
-    border-color: var(--accent);
+#open-help {
+    color: var(--accent-deep);
+}
+
+.help-dialog {
+    width: min(760px, calc(100vw - 32px));
+}
+
+.help-heading {
+    padding-right: 42px;
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 18px;
+}
+
+.help-heading .eyebrow {
+    margin: 0 0 5px;
+    font-size: 9px;
+}
+
+.help-heading h2 {
+    margin: 0;
+}
+
+.help-heading .button {
+    flex: 0 0 auto;
+}
+
+.help-filters {
+    margin: 20px 0 14px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+}
+
+.help-filters select {
+    width: 100%;
+    min-height: 40px;
+    padding: 0 10px;
+    border: 1px solid var(--line);
+    border-radius: 5px;
+    color: var(--ink);
+    background: var(--page);
+}
+
+.help-list {
+    max-height: min(560px, 62vh);
+    display: grid;
+    gap: 10px;
+    overflow-y: auto;
+}
+
+.help-card {
+    padding: 16px;
+    border: 1px solid var(--line);
+    border-radius: 7px;
+    background: var(--page);
+}
+
+.help-card-top,
+.help-meta,
+.help-actions,
+.help-contact {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.help-card-top {
+    justify-content: space-between;
+}
+
+.help-kind,
+.help-urgency {
+    padding: 4px 8px;
+    border-radius: 12px;
+    font: 600 9px var(--mono);
+    text-transform: uppercase;
+}
+
+.help-kind {
+    color: var(--accent-deep);
     background: var(--accent-pale);
+}
+
+.help-urgency {
+    color: var(--muted);
+    background: var(--surface);
+}
+
+.help-urgent {
+    color: #a33b32;
+    background: #fde7e3;
+}
+
+.help-today {
+    color: #8a601a;
+    background: #fff1cc;
+}
+
+.help-card h3 {
+    margin: 12px 0 7px;
+    color: var(--ink);
+    font: 700 16px var(--display);
+    text-transform: none;
+    letter-spacing: 0;
+}
+
+.help-card>p {
+    margin: 0;
+    color: var(--muted);
+    font-size: 12px;
+    line-height: 1.55;
+}
+
+.help-meta {
+    margin-top: 12px;
+    flex-wrap: wrap;
+    color: var(--muted);
+    font: 10px var(--mono);
+}
+
+.help-meta span:not(:last-child)::after {
+    content: "·";
+    margin-left: 8px;
+}
+
+.help-private,
+.help-contact {
+    margin-top: 12px;
+    padding-top: 12px;
+    border-top: 1px solid var(--line);
+}
+
+.help-private {
+    color: var(--muted);
+    font-size: 11px;
+}
+
+.help-contact {
+    display: grid;
+    gap: 3px;
+}
+
+.help-contact b {
+    font-size: 12px;
+}
+
+.help-contact span {
+    color: var(--muted);
+    font-size: 10px;
+}
+
+.help-actions {
+    margin-top: 12px;
+    justify-content: flex-end;
+}
+
+.help-form {
+    display: grid;
+    gap: 12px;
+}
+
+.help-form h3 {
+    margin: 0 0 2px;
+    color: var(--ink);
+    font: 700 16px var(--display);
+    text-transform: none;
+    letter-spacing: 0;
+}
+
+.help-form textarea {
+    resize: vertical;
+}
+
+.help-form-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
 }
 
 .dlg-close {
@@ -5252,6 +5429,19 @@ html.lol-splashing {
 
     .shared-list {
         grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .help-heading {
+        align-items: stretch;
+        flex-direction: column;
+    }
+
+    .help-heading .button {
+        width: 100%;
+    }
+
+    .help-filters {
+        grid-template-columns: 1fr;
     }
 }
 

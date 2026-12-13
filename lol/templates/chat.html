@@ -13,6 +13,7 @@
                 aria-label="New chat">＋</button>
         </div>
         <div class="sidebar-tools">
+            <button type="button" id="open-help" data-ic-lead="help">Community help</button>
             <button type="button" id="new-group" data-ic-lead="users">New group</button>
             <button type="button" id="open-starred" data-ic-lead="star">Starred</button>
         </div>
@@ -149,5 +150,5 @@
 <script defer src="https://cdn.socket.io/4.8.1/socket.io.min.js" crossorigin="anonymous"></script>
 <script id="initial-chats" type="application/json">{{ chats | tojson }}</script>
 <script defer src="{{ url_for('static', filename='js/chat.js', v=13) }}"></script>
-<script defer src="{{ url_for('static', filename='js/chat-plus.js', v=4) }}"></script>
+<script defer src="{{ url_for('static', filename='js/chat-plus.js', v=5) }}"></script>
 {% endblock %}

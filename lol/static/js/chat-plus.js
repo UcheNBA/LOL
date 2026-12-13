@@ -405,7 +405,114 @@
     }
 
     /* =====================================================
-       4. New group
+       4. Community help exchange
+       ===================================================== */
+
+    const HELP_CATEGORIES = ["food", "transport", "shelter", "tutoring", "health", "other"];
+
+    function helpStatusLabel(status) {
+        return {
+            requested: "Requested",
+            accepted: "Accepted",
+            in_progress: "In progress",
+            completed: "Completed",
+        }[status] || status;
+    }
+
+    function openHelpDialog() {
+        const dlg = make("dialog", "lol-dialog help-dialog");
+        dlg.setAttribute("aria-labelledby", "help-title");
+        dlg.innerHTML = `<form method="dialog" class="dlg-close"><button class="icon-button" aria-label="Close">×</button></form><div class="help-heading"><div><p class="eyebrow">LOCAL MUTUAL AID</p><h2 id="help-title">Community help</h2></div><button type="button" class="button button-primary" data-help-new>Post help</button></div><div class="help-filters"><label><span class="sr-only">Help type</span><select data-help-kind><option value="">All posts</option><option value="request">Requests</option><option value="offer">Offers</option></select></label><label><span class="sr-only">Category</span><select data-help-category><option value="">All categories</option>${HELP_CATEGORIES.map((category) => `<option value="${category}">${category[0].toUpperCase()}${category.slice(1)}</option>`).join("")}</select></label></div><div class="help-list" aria-live="polite"><p class="search-hint">Loading community posts…</p></div><p class="dlg-error" role="alert" hidden></p>`;
+        document.body.append(dlg);
+        dlg.addEventListener("close", () => dlg.remove());
+        dlg.showModal();
+
+        const list = $(".help-list", dlg);
+        const error = $(".dlg-error", dlg);
+        const kind = $("[data-help-kind]", dlg);
+        const category = $("[data-help-category]", dlg);
+
+        const fail = (failure) => {
+            error.textContent = failure.message;
+            error.hidden = false;
+        };
+
+        function render(posts) {
+            if (!posts.length) {
+                list.innerHTML = '<p class="search-hint">No active help posts match these filters.</p>';
+                return;
+            }
+            list.innerHTML = posts.map((post) => {
+                const contact = post.is_owner || post.is_helper
+                    ? `<div class="help-contact"><b>${escapeHTML(post.is_owner ? post.helper?.display_name || "Waiting for a helper" : post.owner.display_name)}</b><span>${escapeHTML(post.is_owner ? post.helper?.email || "" : post.owner.email || "")}${post.is_owner && post.helper?.phone ? ` · ${escapeHTML(post.helper.phone)}` : !post.is_owner && post.owner.phone ? ` · ${escapeHTML(post.owner.phone)}` : ""}</span></div>`
+                    : '<p class="help-private">Contact details are shared after acceptance.</p>';
+                const action = post.is_helper && post.status === "accepted"
+                    ? '<button type="button" class="button button-primary" data-help-status="in_progress">Start helping</button>'
+                    : post.is_helper && post.status === "in_progress"
+                        ? '<button type="button" class="button button-primary" data-help-status="completed">Mark completed</button>'
+                        : !post.is_owner && post.status === "requested"
+                            ? '<button type="button" class="button button-primary" data-help-accept>Accept</button>'
+                            : '';
+                return `<article class="help-card" data-help-id="${post.id}"><div class="help-card-top"><span class="help-kind">${post.kind === "request" ? "Needs help" : "Can help"}</span><span class="help-urgency help-${escapeAttribute(post.urgency)}">${escapeHTML(post.urgency)}</span></div><h3>${escapeHTML(post.title)}</h3><p>${escapeHTML(post.details)}</p><div class="help-meta"><span>${escapeHTML(post.category)}</span><span>${escapeHTML(post.location)}</span><span>${escapeHTML(helpStatusLabel(post.status))}</span></div>${contact}<div class="help-actions">${action}</div></article>`;
+            }).join("");
+        }
+
+        async function load() {
+            error.hidden = true;
+            list.innerHTML = '<p class="search-hint">Loading community posts…</p>';
+            try {
+                const params = new URLSearchParams();
+                if (kind.value) params.set("kind", kind.value);
+                if (category.value) params.set("category", category.value);
+                const data = await request(`/api/help?${params}`);
+                render(data.posts);
+            } catch (failure) { fail(failure); }
+        }
+
+        async function createPost() {
+            const form = make("form", "help-form");
+            form.innerHTML = `<h3>Post to the community</h3><label class="field"><span>Type</span><select name="kind" required><option value="request">I need help</option><option value="offer">I can help</option></select></label><label class="field"><span>Category</span><select name="category" required>${HELP_CATEGORIES.map((value) => `<option value="${value}">${value[0].toUpperCase()}${value.slice(1)}</option>`).join("")}</select></label><label class="field"><span>Title</span><input name="title" maxlength="120" required placeholder="What do you need or offer?"></label><label class="field"><span>Details</span><textarea name="details" maxlength="1000" rows="4" required placeholder="Share enough detail to help someone respond safely"></textarea></label><label class="field"><span>Area or location</span><input name="location" maxlength="120" required placeholder="Neighborhood or meeting area"></label><label class="field"><span>Urgency</span><select name="urgency"><option value="normal">Flexible</option><option value="today">Today</option><option value="urgent">Urgent</option></select></label><div class="help-form-actions"><button type="button" class="btn-quiet" data-help-cancel>Cancel</button><button type="submit" class="button button-primary">Publish post</button></div>`;
+            list.replaceChildren(form);
+            form.querySelector("input").focus();
+            form.addEventListener("click", (event) => {
+                if (event.target.closest("[data-help-cancel]")) load();
+            });
+            form.addEventListener("submit", async (event) => {
+                event.preventDefault();
+                const data = Object.fromEntries(new FormData(form));
+                try {
+                    await request("/api/help", { method: "POST", body: JSON.stringify(data) });
+                    await load();
+                    showToast("Your community help post is live.");
+                } catch (failure) { fail(failure); }
+            });
+        }
+
+        kind.addEventListener("change", load);
+        category.addEventListener("change", load);
+        $("[data-help-new]", dlg).addEventListener("click", createPost);
+        list.addEventListener("click", async (event) => {
+            const card = event.target.closest("[data-help-id]");
+            if (!card) return;
+            const id = card.dataset.helpId;
+            try {
+                if (event.target.closest("[data-help-accept]")) {
+                    await request(`/api/help/${id}/accept`, { method: "POST" });
+                } else {
+                    const status = event.target.closest("[data-help-status]")?.dataset.helpStatus;
+                    if (!status) return;
+                    await request(`/api/help/${id}/status`, { method: "PATCH", body: JSON.stringify({ status }) });
+                }
+                await load();
+            } catch (failure) { fail(failure); }
+        });
+        load();
+    }
+
+    $("#open-help")?.addEventListener("click", openHelpDialog);
+
+    /* =====================================================
+       5. New group
        ===================================================== */
 
     function openGroupDialog() {

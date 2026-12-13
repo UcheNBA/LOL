@@ -98,7 +98,8 @@ class Message(db.Model):
     kind = db.Column(db.String(16), nullable=False,
                      default="text", server_default="text")
     body = db.Column(db.String(4000), nullable=False)
-    media_url = db.Column(db.String(2048))      # private cloud key or local name
+    # private cloud key or local name
+    media_url = db.Column(db.String(2048))
     media_name = db.Column(db.String(255))      # name shown to people
     media_size = db.Column(db.Integer)
     media_duration = db.Column(db.Integer)      # seconds, voice notes
@@ -203,3 +204,27 @@ class PushSubscription(db.Model):
     created_at = db.Column(db.DateTime(timezone=True),
                            nullable=False, default=utcnow)
     __table_args__ = (db.Index("ix_push_subscriptions_user", "user_id"),)
+
+
+class HelpPost(db.Model):
+    __tablename__ = "help_posts"
+    id = db.Column(db.Integer, primary_key=True)
+    owner_id = db.Column(db.Integer, db.ForeignKey(
+        "user.id", ondelete="CASCADE"), nullable=False, index=True)
+    helper_id = db.Column(db.Integer, db.ForeignKey(
+        "user.id", ondelete="SET NULL"), index=True)
+    kind = db.Column(db.String(16), nullable=False)
+    category = db.Column(db.String(32), nullable=False)
+    title = db.Column(db.String(120), nullable=False)
+    details = db.Column(db.String(1000), nullable=False)
+    location = db.Column(db.String(120), nullable=False)
+    urgency = db.Column(db.String(16), nullable=False, default="normal")
+    status = db.Column(db.String(16), nullable=False, default="requested")
+    created_at = db.Column(db.DateTime(timezone=True),
+                           nullable=False, default=utcnow, index=True)
+    updated_at = db.Column(db.DateTime(timezone=True),
+                           nullable=False, default=utcnow, onupdate=utcnow)
+    accepted_at = db.Column(db.DateTime(timezone=True))
+    completed_at = db.Column(db.DateTime(timezone=True))
+    owner = db.relationship("User", foreign_keys=[owner_id])
+    helper = db.relationship("User", foreign_keys=[helper_id])

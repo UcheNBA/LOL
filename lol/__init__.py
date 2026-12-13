@@ -26,7 +26,8 @@ def create_app(test_config=None):
         engine_options = {"connect_args": {"timeout": 30}}
     else:
         engine_options = {
-            "pool_pre_ping": True,    # test a connection before using it (Render drops idle ones)
+            # test a connection before using it (Render drops idle ones)
+            "pool_pre_ping": True,
             "pool_recycle": 280,      # replace connections before the server closes them
             "pool_size": 10,
             "max_overflow": 15,
@@ -106,11 +107,13 @@ def create_app(test_config=None):
     from .auth import auth_bp
     from .main import main_bp
     from .chats import chats_bp
+    from .help_exchange import help_bp
     from .media import media_bp
     from .realtime import register_socket_handlers
     app.register_blueprint(auth_bp)
     app.register_blueprint(main_bp)
     app.register_blueprint(chats_bp)
+    app.register_blueprint(help_bp)
     app.register_blueprint(media_bp)
     register_socket_handlers(socketio)
 
