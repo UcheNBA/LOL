@@ -232,6 +232,9 @@
         csrf.value = $('meta[name="csrf-token"]')?.content || "";
         const logoutButton = make("button", "nav-link", "Log out");
         logoutButton.type = "submit";
+        logoutForm.addEventListener("submit", () => {
+            navigator.serviceWorker?.controller?.postMessage({ type: "clear-private" });
+        });
         logoutForm.append(csrf, logoutButton);
         accountActions.append(logoutForm);
 

@@ -73,6 +73,13 @@
     const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const DISAPPEAR_LABELS = { 86400: "24 hours", 604800: "7 days", 7776000: "90 days" };
 
+    function cacheForOffline(type, url) {
+        if (!url || !("serviceWorker" in navigator)) return;
+        navigator.serviceWorker.ready.then((registration) => {
+            registration.active?.postMessage({ type, url });
+        }).catch(() => { });
+    }
+
     const request = async (url, options = {}) => {
         const response = await fetch(url, {
             ...options,
@@ -611,6 +618,9 @@
 
     function addMessage(message, { scroll = false, prepend = false, batch = false, live = false } = {}) {
         cacheMessage(message);
+        if (message.media?.url && ["image", "video", "voice"].includes(message.kind)) {
+            cacheForOffline("cache-media", message.media.url);
+        }
         if (renderedIds.has(String(message.client_id))) {
             const existing = [...stream.querySelectorAll(".message-row")]
                 .find((item) => item.dataset.clientId === String(message.client_id));
@@ -1587,6 +1597,9 @@
 
     function receiveMessage(message) {
         cacheIncoming(message);
+        if (message.media?.url && ["image", "video", "voice"].includes(message.kind)) {
+            cacheForOffline("cache-media", message.media.url);
+        }
         if (Number(activeChat?.id) === Number(message.chat_id)) addMessage(message, { scroll: true });
         updateChatSummary(message.chat_id, message);
     }
@@ -2090,5 +2103,6 @@
     };
 
     renderChatList();
+    cacheForOffline("cache-app", window.location.pathname || "/");
     if (socket) flushOutbox();
 })();
