@@ -60,6 +60,10 @@
     const sendButton = document.querySelector("#send-button");
     const editCancel = document.querySelector("#edit-cancel");
     const conversationPane = document.querySelector(".conversation");
+    const chatDetails = document.querySelector("#chat-details");
+    const detailsAvatar = document.querySelector("#details-avatar");
+    const detailsTitle = document.querySelector("#details-title");
+    const detailsSubtitle = document.querySelector("#details-subtitle");
     const outboxKey = `lol-outbox-${userId}`;
     const recentKey = `lol-recent-react-${userId}`;
     const draftKey = `lol-drafts-${userId}`;
@@ -302,7 +306,24 @@
         const avatar = document.querySelector("#active-avatar");
         avatar.innerHTML = avatarHTML(chat);
         avatar.className = "avatar avatar-current";
+        detailsAvatar.innerHTML = avatarHTML(chat);
+        detailsAvatar.className = "avatar details-avatar";
+        detailsTitle.textContent = chat.title;
+        detailsSubtitle.textContent = subtitleFor(chat);
         updateHeaderStatus();
+    }
+
+    function closeDetails() {
+        chatDetails.hidden = true;
+        shell.classList.remove("details-open");
+    }
+
+    function openDetails() {
+        if (!activeChat) return;
+        chatDetails.hidden = false;
+        shell.classList.add("details-open");
+        refreshHeader();
+        document.dispatchEvent(new CustomEvent("lol:details-open", { detail: { chat: activeChat } }));
     }
 
     /* ---------- Chat list ---------- */
@@ -402,6 +423,7 @@
         activeChat = null;
         shell.classList.remove("chat-open");
         document.body.classList.remove("chat-open");
+        closeDetails();
         document.querySelector("#conversation-empty").hidden = false;
         document.querySelector("#conversation-active").hidden = true;
         document.dispatchEvent(new CustomEvent("lol:chat-change"));
@@ -722,7 +744,7 @@
         if (label) label.textContent = clockText(seconds > 0 ? seconds : total);
     }
 
-       const VOICE_RETRY = [800, 2000, 5000];
+    const VOICE_RETRY = [800, 2000, 5000];
 
     function setVoiceState(el, state) {
         el.classList.remove("is-playing", "is-loading", "is-error");
@@ -1767,7 +1789,7 @@
             }
             return;
         }
-            });
+    });
 
     /* ---------- Press and hold a message to react (a plain tap does nothing) ---------- */
 
@@ -1925,6 +1947,21 @@
         if (emojiPicker.classList.contains("wheel")) closeEmojiPicker();
     });
     editCancel.addEventListener("click", cancelEditing);
+    document.querySelector("#chat-info").addEventListener("click", openDetails);
+    document.querySelector("#close-chat-details").addEventListener("click", closeDetails);
+    chatDetails.addEventListener("click", (event) => {
+        const action = event.target.closest("[data-detail-action]")?.dataset.detailAction;
+        if (!action) return;
+        if (action === "wallpaper") return;
+        const labels = {
+            media: "Media gallery",
+            files: "Shared files",
+            links: "Shared links",
+            search: "In-chat search",
+            mute: "Notification controls",
+        };
+        showToast(`${labels[action]} is ready for the next feature pass.`);
+    });
 
     composer.addEventListener("submit", (event) => {
         event.preventDefault();

@@ -199,7 +199,7 @@
             objectUrl = URL.createObjectURL(file);
             const preview = make(isVideo ? "video" : "img");
             preview.src = objectUrl;
-        if (isVideo) {
+            if (isVideo) {
                 preview.controls = true;
                 preview.muted = true;
                 preview.playsInline = true;
@@ -444,6 +444,27 @@
        5. Chat info (members, rename, disappearing messages)
        ===================================================== */
 
+    async function refreshDetails(chat) {
+        const section = $("#details-group-section");
+        const list = $("#details-members");
+        const count = $("#details-member-count");
+        const group = chat?.type === "group";
+        section.hidden = !group;
+        if (!group) return;
+        list.innerHTML = '<li class="search-hint">Loading members…</li>';
+        count.textContent = "";
+        try {
+            const data = await request(`/api/chats/${chat.id}/members`);
+            if (Number(api.getActiveChat()?.id) !== Number(chat.id)) return;
+            count.textContent = `${data.members.length} total`;
+            list.innerHTML = data.members.map((member) => `<li class="details-member"><span class="avatar avatar-sky">${member.avatar_url ? `<img src="${escapeAttribute(member.avatar_url)}" alt="">` : escapeHTML(member.initial)}</span><span class="details-member-copy"><strong>${escapeHTML(member.display_name)}${member.me ? " (You)" : ""}</strong><small>@${escapeHTML(member.username)}${member.online ? " · online" : ""}</small></span>${member.role === "admin" ? '<span class="details-member-role">Admin</span>' : ""}</li>`).join("");
+        } catch (error) {
+            list.innerHTML = `<li class="search-hint">${escapeHTML(error.message)}</li>`;
+        }
+    }
+
+    document.addEventListener("lol:details-open", (event) => refreshDetails(event.detail.chat));
+
     async function openInfo() {
         const first = api.getActiveChat();
         if (!first?.id) { showToast("Open a chat first."); return; }
@@ -589,7 +610,10 @@
 
         try { await load(); } catch (error) { body.innerHTML = `<p class="search-hint">${escapeHTML(error.message)}</p>`; }
     }
-    $("#chat-info")?.addEventListener("click", openInfo);
+    $("#details-manage-group")?.addEventListener("click", openInfo);
+    $("#chat-details")?.addEventListener("click", (event) => {
+        if (event.target.closest('[data-detail-action="wallpaper"]')) openInfo();
+    });
 
     /* =====================================================
        6. Starred messages
@@ -644,9 +668,9 @@
     }
     $("#open-starred")?.addEventListener("click", openStarred);
 
-        /* =====================================================
-       7. Camera, and mic / send swap
-       ===================================================== */
+    /* =====================================================
+   7. Camera, and mic / send swap
+   ===================================================== */
 
     const cameraButton = $("#camera-button");
     const cameraInput = $("#camera-input");

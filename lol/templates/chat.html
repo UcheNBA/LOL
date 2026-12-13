@@ -32,8 +32,8 @@
                             chat.unread > 99 else chat.unread }}</span>{% endif %}</span></span>
             </button>
             {% endfor %}
-            <div class="empty-list" id="empty-list" {% if chats %}hidden{% endif %}><span
-                    class="empty-graphic" aria-hidden="true">↗</span><strong>No conversations yet.</strong>
+            <div class="empty-list" id="empty-list" {% if chats %}hidden{% endif %}><span class="empty-graphic"
+                    aria-hidden="true">↗</span><strong>No conversations yet.</strong>
                 <p>Search for someone to start chatting.</p><button class="text-button new-chat-button"
                     type="button">Find a person</button>
             </div>
@@ -82,12 +82,51 @@
                         enterkeyhint="send"></textarea></label><button class="edit-cancel" id="edit-cancel"
                     type="button" hidden aria-label="Cancel edit">Cancel</button><button class="composer-tool"
                     id="mic-button" type="button" aria-label="Record a voice message"
-                    title="Record a voice message">🎤</button><button class="send-button" id="send-button"
-                    type="submit" aria-label="Send message" title="Send message"><span
-                        aria-hidden="true">↗</span></button></form>
+                    title="Record a voice message">🎤</button><button class="send-button" id="send-button" type="submit"
+                    aria-label="Send message" title="Send message"><span aria-hidden="true">↗</span></button></form>
         </div>
         <div class="emoji-picker" id="emoji-picker" role="toolbar" aria-label="Emoji picker" hidden></div>
     </section>
+    <aside class="chat-details" id="chat-details" aria-label="Chat details" hidden>
+        <header class="details-head">
+            <div>
+                <p class="eyebrow">CONVERSATION</p>
+                <h2>Details</h2>
+            </div>
+            <button class="icon-button" id="close-chat-details" type="button" aria-label="Close chat details"
+                title="Close details">×</button>
+        </header>
+        <div class="details-profile">
+            <span class="avatar details-avatar" id="details-avatar">?</span>
+            <strong id="details-title">Conversation</strong>
+            <small id="details-subtitle">Select a chat to see its details</small>
+        </div>
+        <div class="details-section">
+            <h3>Shared</h3>
+            <div class="details-actions">
+                <button type="button" data-detail-action="media"><span aria-hidden="true">▧</span>Media</button>
+                <button type="button" data-detail-action="files"><span aria-hidden="true">↗</span>Files</button>
+                <button type="button" data-detail-action="links"><span aria-hidden="true">⌁</span>Links</button>
+            </div>
+        </div>
+        <div class="details-section" id="details-group-section" hidden>
+            <div class="details-section-head">
+                <h3>Members</h3>
+                <span id="details-member-count"></span>
+            </div>
+            <ul class="details-members" id="details-members" aria-live="polite"></ul>
+            <button class="details-manage" id="details-manage-group" type="button">Manage group</button>
+        </div>
+        <div class="details-section">
+            <h3>Conversation</h3>
+            <button class="details-row" type="button" data-detail-action="search"><span>Search in
+                    chat</span><b>›</b></button>
+            <button class="details-row" type="button" data-detail-action="mute"><span>Mute
+                    notifications</span><b>›</b></button>
+            <button class="details-row" type="button" data-detail-action="wallpaper"><span>Chat
+                    wallpaper</span><b>›</b></button>
+        </div>
+    </aside>
 </section>
 <dialog class="search-dialog" id="search-dialog" aria-labelledby="search-title">
     <form method="dialog" class="dialog-dismiss"><button class="icon-button" aria-label="Close search">×</button></form>
