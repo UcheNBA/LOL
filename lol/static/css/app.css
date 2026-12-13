@@ -4709,6 +4709,103 @@ html.lol-splashing {
     letter-spacing: .04em;
 }
 
+.shared-dialog {
+    width: min(620px, calc(100vw - 32px));
+}
+
+.shared-list {
+    max-height: min(520px, 65vh);
+    margin-top: 18px;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+    overflow-y: auto;
+}
+
+.shared-media,
+.shared-file,
+.shared-link {
+    min-width: 0;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    color: var(--ink);
+    background: var(--page);
+    text-decoration: none;
+}
+
+.shared-media {
+    padding: 8px;
+    display: grid;
+    gap: 7px;
+    cursor: pointer;
+}
+
+.shared-media img {
+    width: 100%;
+    aspect-ratio: 1;
+    display: block;
+    object-fit: cover;
+    border-radius: 4px;
+}
+
+.shared-media span,
+.shared-file small,
+.shared-link span,
+.shared-link small {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.shared-media span {
+    font-size: 11px;
+}
+
+.shared-file,
+.shared-link {
+    grid-column: 1 / -1;
+    padding: 12px;
+    display: flex;
+    align-items: center;
+    gap: 11px;
+}
+
+.shared-file>span:first-child {
+    font-size: 22px;
+}
+
+.shared-file>span:last-child {
+    min-width: 0;
+    display: grid;
+    gap: 4px;
+}
+
+.shared-file b,
+.shared-link span {
+    overflow: hidden;
+    font-size: 12px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.shared-file small,
+.shared-link small {
+    color: var(--muted);
+    font-size: 10px;
+}
+
+.shared-link {
+    display: grid;
+    gap: 5px;
+}
+
+.shared-media:hover,
+.shared-file:hover,
+.shared-link:hover {
+    border-color: var(--accent);
+    background: var(--accent-pale);
+}
+
 .dlg-close {
     position: absolute;
     top: 14px;
@@ -5151,6 +5248,10 @@ html.lol-splashing {
 
     .lol-dialog {
         padding: 22px 18px 18px;
+    }
+
+    .shared-list {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
     }
 }
 

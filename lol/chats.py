@@ -173,6 +173,37 @@ def get_chat(chat_id):
     return jsonify({"chat": chat_payload(chat, current_user.id)})
 
 
+@chats_bp.get("/chats/<int:chat_id>/shared")
+@login_required
+def list_shared(chat_id):
+    if not member_for(chat_id, current_user.id):
+        return json_error("Chat not found.", 404)
+    kind = request.args.get("kind", "media")
+    query = select(Message).where(
+        Message.chat_id == chat_id,
+        Message.deleted_at.is_(None),
+        alive_clause(),
+    )
+    if kind == "media":
+        query = query.where(Message.kind.in_(("image", "video", "voice")))
+    elif kind == "files":
+        query = query.where(Message.kind == "file")
+    elif kind == "links":
+        query = query.where(
+            or_(Message.body.ilike("%http://%"),
+                Message.body.ilike("%https://%")))
+    else:
+        return json_error("Choose a valid shared-item type.")
+
+    messages = db.session.scalars(
+        query.options(selectinload(Message.statuses),
+                      selectinload(Message.sender))
+        .order_by(Message.created_at.desc(), Message.id.desc())
+        .limit(100)
+    ).all()
+    return jsonify({"messages": messages_payload(messages, current_user.id)})
+
+
 # ---------- groups ----------
 
 @chats_bp.post("/groups")
@@ -433,5 +464,6 @@ def list_starred():
     payloads = messages_payload(messages, current_user.id)
     for payload in payloads:
         chat = chats.get(payload["chat_id"])
-        payload["chat_title"] = chat_title(chat, current_user.id) if chat else "Chat"
+        payload["chat_title"] = chat_title(
+            chat, current_user.id) if chat else "Chat"
     return jsonify({"starred": payloads})

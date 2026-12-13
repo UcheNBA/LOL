@@ -345,7 +345,17 @@
         else delete flags[id];
         store.set(FLAGS_KEY, flags);
         decorateList();
+        document.dispatchEvent(new CustomEvent("lol:chat-flags", { detail: { id, flags: next } }));
     }
+
+    document.addEventListener("lol:toggle-chat-mute", () => {
+        const active = $("#chat-list .chat-row.is-active");
+        if (!active) return;
+        const id = active.dataset.chatId;
+        const muted = !flagOf(id).mute;
+        setFlag(id, "mute", muted);
+        showToast(muted ? "Notifications muted" : "Notifications unmuted");
+    });
 
     const unreadOf = (row) => {
         const badge = $(".unread-badge", row);
@@ -622,6 +632,7 @@
             if (bar.hidden) { bar.hidden = false; field.focus(); }
             else close();
         });
+        document.addEventListener("lol:toggle-chat-search", () => toggle.click());
         field.addEventListener("input", run);
         field.addEventListener("keydown", (event) => {
             if (event.key === "Enter") { event.preventDefault(); step(event.shiftKey ? 1 : -1); }

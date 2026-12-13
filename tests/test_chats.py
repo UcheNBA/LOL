@@ -95,6 +95,39 @@ def test_chat_messages_are_hidden_from_nonmembers(app, users):
         assert db.session.get(User, stranger_id) is not None
 
 
+def test_shared_items_are_filtered_for_chat_members(app, users):
+    first_id, second_id, stranger_id = users
+    client = signed_in_client(app, "first_user")
+    chat_id = client.post(
+        "/api/chats", json={"user_id": second_id}).json["chat_id"]
+    with app.app_context():
+        db.session.add_all([
+            Message(chat_id=chat_id, sender_id=first_id, kind="image",
+                    body="Photo", media_url="cld|image|shared/photo|png",
+                    media_name="photo.png", client_id="shared-photo"),
+            Message(chat_id=chat_id, sender_id=second_id, kind="file",
+                    body="", media_url="r2|chat/shared/file.pdf",
+                    media_name="file.pdf", client_id="shared-file"),
+            Message(chat_id=chat_id, sender_id=first_id, kind="text",
+                    body="See https://example.test", client_id="shared-link"),
+        ])
+        db.session.commit()
+
+    media = client.get(
+        f"/api/chats/{chat_id}/shared?kind=media").json["messages"]
+    assert len(media) == 1
+    assert media[0]["kind"] == "image"
+    assert client.get(
+        f"/api/chats/{chat_id}/shared?kind=files").json["messages"][0]["media"]["name"] == "file.pdf"
+    assert "https://example.test" in client.get(
+        f"/api/chats/{chat_id}/shared?kind=links").json["messages"][0]["body"]
+
+    stranger = signed_in_client(app, "stranger")
+    with stranger.session_transaction() as session:
+        assert session.get("_user_id") == str(stranger_id)
+    assert stranger.get(f"/api/chats/{chat_id}/shared").status_code == 404
+
+
 def test_socket_message_is_saved_and_client_id_is_idempotent(app, users):
     first_id, second_id, _ = users
     client = signed_in_client(app, "first_user")

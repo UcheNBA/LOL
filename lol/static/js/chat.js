@@ -1952,15 +1952,8 @@
     chatDetails.addEventListener("click", (event) => {
         const action = event.target.closest("[data-detail-action]")?.dataset.detailAction;
         if (!action) return;
-        if (action === "wallpaper") return;
-        const labels = {
-            media: "Media gallery",
-            files: "Shared files",
-            links: "Shared links",
-            search: "In-chat search",
-            mute: "Notification controls",
-        };
-        showToast(`${labels[action]} is ready for the next feature pass.`);
+        if (["media", "files", "links", "search", "mute", "wallpaper"].includes(action)) return;
+        showToast("That detail action is not available yet.");
     });
 
     composer.addEventListener("submit", (event) => {

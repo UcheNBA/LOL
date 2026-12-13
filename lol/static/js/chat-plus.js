@@ -448,7 +448,12 @@
         const section = $("#details-group-section");
         const list = $("#details-members");
         const count = $("#details-member-count");
+        const muteLabel = $('[data-detail-action="mute"] span');
         const group = chat?.type === "group";
+        try {
+            const flags = JSON.parse(localStorage.getItem(`lol-chat-flags-${api.userId}`) || "{}");
+            if (muteLabel) muteLabel.textContent = flags[chat?.id]?.mute ? "Unmute notifications" : "Mute notifications";
+        } catch { /* keep the default label */ }
         section.hidden = !group;
         if (!group) return;
         list.innerHTML = '<li class="search-hint">Loading members…</li>';
@@ -464,6 +469,57 @@
     }
 
     document.addEventListener("lol:details-open", (event) => refreshDetails(event.detail.chat));
+
+    function openSharedDialog(kind) {
+        const chat = api.getActiveChat();
+        if (!chat?.id) return;
+        const labels = { media: "Shared media", files: "Shared files", links: "Shared links" };
+        const dlg = make("dialog", "lol-dialog shared-dialog");
+        dlg.setAttribute("aria-labelledby", "shared-title");
+        dlg.innerHTML = `<form method="dialog" class="dlg-close"><button class="icon-button" aria-label="Close">×</button></form><h2 id="shared-title">${labels[kind]}</h2><div class="shared-list"><p class="search-hint">Loading…</p></div>`;
+        document.body.append(dlg);
+        dlg.addEventListener("close", () => dlg.remove());
+        dlg.showModal();
+        const list = $(".shared-list", dlg);
+        request(`/api/chats/${chat.id}/shared?kind=${kind}`)
+            .then((data) => {
+                if (!data.messages.length) {
+                    list.innerHTML = `<p class="search-hint">No ${kind} have been shared yet.</p>`;
+                    return;
+                }
+                if (kind === "links") {
+                    const links = data.messages.flatMap((message) => {
+                        const matches = message.body.match(/https?:\/\/[^\s<>"']+/gi) || [];
+                        return matches.map((url) => ({ url, message }));
+                    });
+                    list.innerHTML = links.length
+                        ? links.map(({ url, message }) => `<a class="shared-link" href="${escapeAttribute(url)}" target="_blank" rel="noopener noreferrer"><span>${escapeHTML(url)}</span><small>${escapeHTML(message.sender_name)} · ${escapeHTML(api.listTime(message.created_at))}</small></a>`).join("")
+                        : '<p class="search-hint">No links have been shared yet.</p>';
+                    return;
+                }
+                list.innerHTML = data.messages.map((message) => {
+                    const name = message.media?.name || (message.kind === "image" ? "Photo" : message.kind === "video" ? "Video" : "Voice message");
+                    const source = message.media?.url || "";
+                    if (kind === "media" && message.kind === "image") {
+                        return `<button type="button" class="shared-media" data-media-url="${escapeAttribute(source)}" data-media-name="${escapeAttribute(name)}"><img src="${escapeAttribute(source)}" alt="${escapeAttribute(name)}"><span>${escapeHTML(name)}</span></button>`;
+                    }
+                    return `<a class="shared-file" href="${escapeAttribute(source)}" target="_blank" rel="noopener noreferrer"><span aria-hidden="true">${api.fileIcon(name)}</span><span><b>${escapeHTML(name)}</b><small>${escapeHTML(api.formatBytes(message.media?.size || 0))} · ${escapeHTML(message.sender_name)}</small></span></a>`;
+                }).join("");
+            })
+            .catch((error) => { list.innerHTML = `<p class="search-hint">${escapeHTML(error.message)}</p>`; });
+
+        list.addEventListener("click", (event) => {
+            const item = event.target.closest("[data-media-url]");
+            if (!item) return;
+            const photo = $("#photo-viewer");
+            $("#photo-viewer-image").src = item.dataset.mediaUrl;
+            $("#photo-viewer-image").alt = item.dataset.mediaName;
+            $("#photo-viewer-image").hidden = false;
+            $("#photo-viewer-video").hidden = true;
+            $("#photo-viewer-name").textContent = item.dataset.mediaName;
+            photo.showModal();
+        });
+    }
 
     async function openInfo() {
         const first = api.getActiveChat();
@@ -611,8 +667,17 @@
         try { await load(); } catch (error) { body.innerHTML = `<p class="search-hint">${escapeHTML(error.message)}</p>`; }
     }
     $("#details-manage-group")?.addEventListener("click", openInfo);
+    const muteDetailsButton = $('[data-detail-action="mute"] span');
+    document.addEventListener("lol:chat-flags", (event) => {
+        if (!muteDetailsButton || Number(api.getActiveChat()?.id) !== Number(event.detail.id)) return;
+        muteDetailsButton.textContent = event.detail.flags.mute ? "Unmute notifications" : "Mute notifications";
+    });
     $("#chat-details")?.addEventListener("click", (event) => {
-        if (event.target.closest('[data-detail-action="wallpaper"]')) openInfo();
+        const action = event.target.closest("[data-detail-action]")?.dataset.detailAction;
+        if (action === "wallpaper") openInfo();
+        else if (["media", "files", "links"].includes(action)) openSharedDialog(action);
+        else if (action === "search") document.dispatchEvent(new CustomEvent("lol:toggle-chat-search"));
+        else if (action === "mute") document.dispatchEvent(new CustomEvent("lol:toggle-chat-mute"));
     });
 
     /* =====================================================
