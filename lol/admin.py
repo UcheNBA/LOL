@@ -13,6 +13,11 @@ admin_bp = Blueprint("admin", __name__, url_prefix="/admin")
 STAFF_ROLES = {"moderator", "admin"}
 
 
+@admin_bp.errorhandler(403)
+def forbidden(error):
+    return render_template("admin/forbidden.html"), 403
+
+
 def staff_only():
     if current_user.admin_role not in STAFF_ROLES:
         abort(403)

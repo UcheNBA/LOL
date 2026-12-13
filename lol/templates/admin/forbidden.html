@@ -1,0 +1,15 @@
+{% extends 'admin/base.html' %}
+{% block title %}Admin access required | LOL{% endblock %}
+{% block content %}
+<section class="admin-panel forbidden-panel">
+    <p class="eyebrow">ACCESS REQUIRED</p>
+    <h1>This account cannot open the admin area.</h1>
+    <p>You are currently signed in as <strong>{{ current_user.display_name }}</strong> (@{{ current_user.username }}),
+        which does not have an administrator or moderator role.</p>
+    <p>Sign out, then log in with the <strong>jace</strong> administrator account.</p>
+    <form method="post" action="{{ url_for('auth.logout') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button class="button button-primary" type="submit">Sign out and use admin account</button>
+    </form>
+</section>
+{% endblock %}

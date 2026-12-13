@@ -567,3 +567,24 @@ td small {
         flex-direction: column;
     }
 }
+
+.forbidden-panel {
+    max-width: 720px;
+    margin: 70px auto;
+    padding: 34px;
+}
+
+.forbidden-panel h1 {
+    margin: 8px 0 12px;
+    font: 800 30px 'Manrope', sans-serif;
+}
+
+.forbidden-panel p:not(.eyebrow) {
+    color: var(--admin-muted);
+    font-size: 13px;
+    line-height: 1.6;
+}
+
+.forbidden-panel form {
+    margin-top: 22px;
+}
