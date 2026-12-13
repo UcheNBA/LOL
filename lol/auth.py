@@ -108,7 +108,11 @@ def login():
             if user.must_change_password:
                 return redirect(url_for("auth.change_password"))
             next_url = request.args.get("next", "")
-            return redirect(next_url if next_url.startswith("/") and not next_url.startswith("//") else url_for("main.index"))
+            if next_url.startswith("/") and not next_url.startswith("//"):
+                return redirect(next_url)
+            if user.admin_role in {"admin", "moderator"}:
+                return redirect(url_for("admin.dashboard"))
+            return redirect(url_for("main.index"))
         flash("Check your sign-in details and try again.", "error")
     return render_template("auth/login.html")
 

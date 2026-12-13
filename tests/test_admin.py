@@ -53,6 +53,24 @@ def test_admin_dashboard_requires_staff_role(app):
     assert signed_in_client(app, "owner").get("/admin").status_code == 200
 
 
+def test_staff_login_redirects_to_admin(app):
+    owner = app.test_client().post("/auth/login", data={
+        "identifier": "owner",
+        "password": "correct-horse-battery",
+    })
+    moderator = app.test_client().post("/auth/login", data={
+        "identifier": "moderator",
+        "password": "correct-horse-battery",
+    })
+    member = app.test_client().post("/auth/login", data={
+        "identifier": "member",
+        "password": "correct-horse-battery",
+    })
+    assert owner.location.endswith("/admin")
+    assert moderator.location.endswith("/admin")
+    assert member.location.endswith("/")
+
+
 def test_admin_can_create_employee_with_forced_password_change(app):
     client = signed_in_client(app, "owner")
     response = client.post("/admin/employees", data={
