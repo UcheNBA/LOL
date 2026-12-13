@@ -53,6 +53,40 @@ def test_admin_dashboard_requires_staff_role(app):
     assert signed_in_client(app, "owner").get("/admin").status_code == 200
 
 
+def test_admin_email_bootstrap_promotes_existing_account(monkeypatch, tmp_path):
+    monkeypatch.setenv("ADMIN_EMAIL", "owner@example.com")
+    database_uri = f"sqlite:///{tmp_path / 'bootstrap.sqlite'}"
+    configured_app = create_app({
+        "TESTING": True,
+        "WTF_CSRF_ENABLED": False,
+        "SQLALCHEMY_DATABASE_URI": database_uri,
+        "RATELIMIT_ENABLED": False,
+        "SECRET_KEY": "test-secret",
+    })
+    with configured_app.app_context():
+        db.drop_all()
+        db.create_all()
+        user = User(username="bootstrap_owner", email="owner@example.com",
+                    display_name="Bootstrap Owner")
+        user.set_password("correct-horse-battery")
+        db.session.add(user)
+        db.session.commit()
+
+    # Bootstrap runs at app creation, so this test verifies the query shape
+    # against a real existing account by recreating the app on the same database.
+    configured_app = create_app({
+        "TESTING": True,
+        "WTF_CSRF_ENABLED": False,
+        "SQLALCHEMY_DATABASE_URI": database_uri,
+        "RATELIMIT_ENABLED": False,
+        "SECRET_KEY": "test-secret",
+    })
+    with configured_app.app_context():
+        promoted = db.session.scalar(db.select(User).where(
+            User.email == "owner@example.com"))
+        assert promoted.admin_role == "admin"
+
+
 def test_staff_login_redirects_to_admin(app):
     owner = app.test_client().post("/auth/login", data={
         "identifier": "owner",

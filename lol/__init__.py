@@ -5,6 +5,7 @@ import secrets
 from dotenv import load_dotenv
 from flask import Flask, jsonify
 from flask_socketio import SocketIO
+from sqlalchemy import select
 
 load_dotenv()
 
@@ -129,11 +130,9 @@ def create_app(test_config=None):
         admin_email = os.environ.get("ADMIN_EMAIL", "").strip().lower()
         if admin_email:
             bootstrap_admin = db.session.scalar(
-                User.__table__.select().where(User.email == admin_email))
+                select(User).where(User.email == admin_email))
             if bootstrap_admin:
-                db.session.execute(
-                    db.update(User).where(User.id == bootstrap_admin.id)
-                    .values(admin_role="admin"))
+                bootstrap_admin.admin_role = "admin"
                 db.session.commit()
 
     # one background job that deletes disappeared messages and their files
