@@ -588,3 +588,123 @@ td small {
 .forbidden-panel form {
     margin-top: 22px;
 }
+
+.admin-sidebar nav form {
+    margin: 0;
+}
+
+.admin-sidebar nav form button {
+    width: 100%;
+    padding: 11px 12px;
+    border: 0;
+    border-radius: 5px;
+    color: #9fb0a7;
+    background: transparent;
+    text-align: left;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.admin-sidebar nav form button:hover {
+    color: #fff;
+    background: #26372f;
+}
+
+.admin-login-page {
+    min-height: 100vh;
+    display: grid;
+    place-items: center;
+    padding: 32px;
+    background:
+        radial-gradient(circle at 15% 20%, rgba(8, 125, 97, .14), transparent 34%),
+        var(--admin-bg);
+}
+
+.admin-login-shell {
+    width: min(980px, 100%);
+    display: grid;
+    grid-template-columns: 1fr 420px;
+    overflow: hidden;
+    border: 1px solid var(--admin-line);
+    border-radius: 8px;
+    background: var(--admin-panel);
+    box-shadow: 0 28px 70px rgba(20, 40, 31, .12);
+}
+
+.admin-login-brand {
+    padding: clamp(36px, 7vw, 76px);
+    color: #eef5f1;
+    background: #17251f;
+}
+
+.admin-login-brand .wordmark {
+    margin-bottom: 72px;
+    color: #fff;
+    text-decoration: none;
+}
+
+.admin-login-brand .wordmark small {
+    margin-left: 5px;
+    color: #8dbca9;
+    font: 700 9px 'DM Mono', monospace;
+}
+
+.admin-login-brand h1 {
+    margin: 10px 0 18px;
+    font: 800 clamp(32px, 5vw, 52px)/1.08 'Manrope', sans-serif;
+}
+
+.admin-login-brand h1 em {
+    color: #72cfa9;
+    font-style: normal;
+}
+
+.admin-login-brand>p:last-child {
+    max-width: 360px;
+    margin: 0;
+    color: #9fb0a7;
+    font-size: 13px;
+    line-height: 1.7;
+}
+
+.admin-login-panel {
+    padding: 54px 42px;
+}
+
+.admin-login-panel h2 {
+    margin: 8px 0 24px;
+    font: 800 25px 'Manrope', sans-serif;
+}
+
+.admin-login-back {
+    display: inline-block;
+    margin-top: 22px;
+    color: var(--admin-muted);
+    font-size: 11px;
+}
+
+@media (max-width: 760px) {
+    .admin-login-page {
+        padding: 0;
+    }
+
+    .admin-login-shell {
+        min-height: 100vh;
+        grid-template-columns: 1fr;
+        border: 0;
+        border-radius: 0;
+    }
+
+    .admin-login-brand {
+        padding: 32px 24px;
+    }
+
+    .admin-login-brand .wordmark {
+        margin-bottom: 42px;
+    }
+
+    .admin-login-panel {
+        padding: 36px 24px;
+    }
+}

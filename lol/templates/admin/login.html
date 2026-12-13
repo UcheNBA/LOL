@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
+    <title>Administrator login | LOL</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css', v=16) }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/admin.css', v=2) }}">
+</head>
+
+<body class="admin-login-page">
+    <main class="admin-login-shell">
+        <section class="admin-login-brand">
+            <a class="wordmark" href="{{ url_for('main.index') }}"><span class="wordmark-name">LOL</span><span
+                    class="wordmark-period">.</span><small>ADMIN</small></a>
+            <p class="eyebrow">CONTROL CENTER</p>
+            <h1>Monitor the app.<br><em>Protect the community.</em></h1>
+            <p>Administrator access uses credentials configured securely on the server.</p>
+        </section>
+        <section class="admin-login-panel">
+            <p class="eyebrow">AUTHORIZED PERSONNEL</p>
+            <h2>Administrator login</h2>
+            {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}<div class="admin-flashes">{% for category, message in messages %}<p
+                    class="admin-flash admin-flash-{{ category }}">{{ message }}</p>{% endfor %}</div>{% endif %}
+            {% endwith %}
+            <form method="post" class="form-stack">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <label>Admin email<input type="email" name="email" autocomplete="username" required autofocus></label>
+                <label>Admin password<input type="password" name="password" autocomplete="current-password"
+                        required></label>
+                <button class="button button-primary" type="submit">Open admin dashboard</button>
+            </form>
+            <a class="admin-login-back" href="{{ url_for('auth.login') }}">Use regular account login</a>
+        </section>
+    </main>
+</body>
+
+</html>

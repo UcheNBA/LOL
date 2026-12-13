@@ -6,10 +6,10 @@
     <h1>This account cannot open the admin area.</h1>
     <p>You are currently signed in as <strong>{{ current_user.display_name }}</strong> (@{{ current_user.username }}),
         which does not have an administrator or moderator role.</p>
-    <p>Sign out, then log in with the <strong>jace</strong> administrator account.</p>
-    <form method="post" action="{{ url_for('auth.logout') }}">
+    <p>Sign out, then use the separate administrator login configured on the server.</p>
+    <form method="post" action="{{ url_for('admin.logout') }}">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-        <button class="button button-primary" type="submit">Sign out and use admin account</button>
+        <button class="button button-primary" type="submit">Sign out and open admin login</button>
     </form>
 </section>
 {% endblock %}

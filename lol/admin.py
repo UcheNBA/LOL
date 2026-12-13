@@ -1,8 +1,10 @@
+import hmac
+import os
 import secrets
 from datetime import timedelta
 
-from flask import Blueprint, abort, flash, redirect, render_template, request, url_for
-from flask_login import current_user, login_required
+from flask import Blueprint, abort, flash, redirect, render_template, request, session, url_for
+from flask_login import current_user, login_user, logout_user
 from sqlalchemy import func, select
 
 from .auth import normalize_email
@@ -18,25 +20,74 @@ def forbidden(error):
     return render_template("admin/forbidden.html"), 403
 
 
+def admin_session_active():
+    return session.get("admin_authenticated") is True
+
+
 def staff_only():
-    if current_user.admin_role not in STAFF_ROLES:
-        abort(403)
+    if admin_session_active():
+        return None
+    if current_user.is_authenticated and current_user.admin_role in STAFF_ROLES:
+        return None
+    if not current_user.is_authenticated:
+        return redirect(url_for("admin.login"))
+    abort(403)
 
 
 def admin_only():
-    staff_only()
-    if current_user.admin_role != "admin":
-        abort(403)
+    guard = staff_only()
+    if guard:
+        return guard
+    if admin_session_active():
+        return None
+    if current_user.is_authenticated and current_user.admin_role == "admin":
+        return None
+    abort(403)
 
 
 def audit(action, target_type, target_id=None, details=""):
     db.session.add(AdminAudit(
-        actor_id=current_user.id,
+        actor_id=current_user.id if current_user.is_authenticated else None,
         action=action,
         target_type=target_type,
         target_id=target_id,
         details=details[:500],
     ))
+
+
+@admin_bp.route("/login", methods=["GET", "POST"])
+def login():
+    if admin_session_active():
+        return redirect(url_for("admin.dashboard"))
+    if request.method == "POST":
+        configured_email = os.environ.get("ADMIN_EMAIL", "").strip().lower()
+        configured_password = os.environ.get("ADMIN_PASSWORD", "")
+        email = request.form.get("email", "").strip().lower()
+        password = request.form.get("password", "")
+        if not configured_email or not configured_password:
+            flash("Admin credentials are not configured on the server.", "error")
+        elif not hmac.compare_digest(email, configured_email) or not hmac.compare_digest(password, configured_password):
+            flash("Check the admin email and password.", "error")
+        else:
+            user = db.session.scalar(select(User).where(
+                User.email == configured_email))
+            if not user or not user.is_active:
+                flash(
+                    "The configured admin account does not exist or is inactive.", "error")
+            else:
+                logout_user()
+                login_user(user)
+                session["admin_authenticated"] = True
+                session.permanent = True
+                return redirect(url_for("admin.dashboard"))
+    return render_template("admin/login.html")
+
+
+@admin_bp.post("/logout")
+def logout():
+    session.pop("admin_authenticated", None)
+    logout_user()
+    return redirect(url_for("admin.login"))
 
 
 def dashboard_data():
@@ -65,16 +116,18 @@ def dashboard_data():
 
 
 @admin_bp.get("")
-@login_required
 def dashboard():
-    staff_only()
+    guard = staff_only()
+    if guard:
+        return guard
     return render_template("admin/dashboard.html", **dashboard_data())
 
 
 @admin_bp.get("/employees")
-@login_required
 def employees():
-    admin_only()
+    guard = admin_only()
+    if guard:
+        return guard
     staff = db.session.scalars(
         select(User).where(User.admin_role.in_(STAFF_ROLES))
         .order_by(User.created_at.desc())).all()
@@ -85,9 +138,10 @@ def employees():
 
 
 @admin_bp.post("/employees")
-@login_required
 def create_employee():
-    admin_only()
+    guard = admin_only()
+    if guard:
+        return guard
     display_name = request.form.get("display_name", "").strip()
     username = request.form.get("username", "").strip().lower()
     try:
@@ -136,9 +190,10 @@ def create_employee():
 
 
 @admin_bp.post("/employees/<int:user_id>/role")
-@login_required
 def change_employee_role(user_id):
-    admin_only()
+    guard = admin_only()
+    if guard:
+        return guard
     employee = db.session.get(User, user_id)
     role = request.form.get("role", "").strip()
     if not employee or employee.admin_role not in STAFF_ROLES:
@@ -158,9 +213,10 @@ def change_employee_role(user_id):
 
 
 @admin_bp.post("/employees/<int:user_id>/deactivate")
-@login_required
 def deactivate_employee(user_id):
-    admin_only()
+    guard = admin_only()
+    if guard:
+        return guard
     employee = db.session.get(User, user_id)
     if not employee or employee.admin_role not in STAFF_ROLES:
         abort(404)

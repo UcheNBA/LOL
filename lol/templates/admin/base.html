@@ -7,7 +7,7 @@
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>{% block title %}Admin | LOL{% endblock %}</title>
     <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css', v=16) }}">
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/admin.css', v=1) }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/admin.css', v=2) }}">
 </head>
 
 <body class="admin-page">
@@ -17,12 +17,15 @@
         <nav aria-label="Admin navigation">
             <a href="{{ url_for('admin.dashboard') }}"
                 class="{% if request.endpoint == 'admin.dashboard' %}is-active{% endif %}">Overview</a>
-            {% if current_user.admin_role == 'admin' %}<a href="{{ url_for('admin.employees') }}"
+            {% if session.get('admin_authenticated') or current_user.admin_role == 'admin' %}<a
+                href="{{ url_for('admin.employees') }}"
                 class="{% if request.endpoint == 'admin.employees' %}is-active{% endif %}">Employees</a>{% endif %}
             <a href="{{ url_for('main.index') }}">Open app</a>
+            <form method="post" action="{{ url_for('admin.logout') }}"><input type="hidden" name="csrf_token"
+                    value="{{ csrf_token() }}"><button type="submit">Sign out</button></form>
         </nav>
-        <div class="admin-account"><strong>{{ current_user.display_name }}</strong><span>{{
-                current_user.admin_role|title }}</span></div>
+        <div class="admin-account"><strong>{{ current_user.display_name }}</strong><span>{{ 'Administrator' if
+                session.get('admin_authenticated') else current_user.admin_role|title }}</span></div>
     </aside>
     <main class="admin-main">
         {% with messages = get_flashed_messages(with_categories=true) %}

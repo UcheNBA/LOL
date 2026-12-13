@@ -35,13 +35,14 @@ Open `http://127.0.0.1:5000`. SQLite creates `instance/lol.sqlite` automatically
 
 ## Admin console
 
-1. Register the account that will own the app.
-2. Set `ADMIN_EMAIL` to that account's email and restart the app. The account is promoted to administrator during startup.
-3. Open `/admin` to view system metrics, recent users, community-help activity, and administrative audit history.
-4. Administrators can add moderators or other administrators from `/admin/employees`. New staff receive a one-time password and must change it before using the app.
-5. Moderators can monitor the dashboard but cannot create or deactivate employees.
+1. Register the account that will be linked to administrator access.
+2. Set `ADMIN_EMAIL` and a separate high-entropy `ADMIN_PASSWORD` in the deployment environment.
+3. Restart the app and open `/admin/login`.
+4. Sign in with the environment credentials to view system metrics, recent users, community-help activity, and administrative audit history.
+5. Administrators can add moderators or other administrators from `/admin/employees`. New staff receive a one-time password and must change it before using the app.
+6. Moderators can monitor the dashboard but cannot create or deactivate employees.
 
-Keep `ADMIN_EMAIL` only in the deployment environment and never commit it. For production, use separate admin accounts and enable HTTPS before granting staff access.
+Keep `ADMIN_EMAIL` and `ADMIN_PASSWORD` only in the deployment environment and never commit them. The environment password is independent of the account password.
 
 ## Demo data
 
@@ -66,7 +67,8 @@ Tests cover password hashing and account flows, profile editing, direct-chat cre
 | Variable | Purpose | Local default |
 | --- | --- | --- |
 | `SECRET_KEY` | Flask session and CSRF signing key. Set a long random value and never commit it. | Random per process if omitted |
-| `ADMIN_EMAIL` | Existing account email to promote to the initial admin role at startup. Remove after bootstrap or keep it for managed deployments. | unset |
+| `ADMIN_EMAIL` | Email accepted by the separate `/admin/login` page. The matching account must exist in the application database. | unset |
+| `ADMIN_PASSWORD` | High-entropy password accepted only by `/admin/login`; never use the normal account password. | unset |
 | `DATABASE_URL` | SQLAlchemy connection string. SQLite is the development default; use Render PostgreSQL in production. | `sqlite:///lol.sqlite` |
 | `SESSION_COOKIE_SECURE` | Set to `1` when served over HTTPS. | `0` |
 | `MAIL_SERVER` | SMTP hostname for password reset delivery. | unset |

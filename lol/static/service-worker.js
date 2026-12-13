@@ -1,7 +1,7 @@
 const SHELL_CACHE = "lol-shell-v3";
 const APP_CACHE = "lol-app-v3";
 const MEDIA_CACHE = "lol-media-v3";
-const SHELL = ["/static/css/app.css?v=16", "/static/css/admin.css?v=1", "/static/js/app.js", "/static/js/app-feel.js?v=1", "/static/js/chat.js?v=13", "/static/js/chat-plus.js?v=5", "/static/js/lol-extras.js?v=4", "/static/js/icons.js?v=1", "/static/manifest.webmanifest?v=2", "/static/icons/lol.svg?v=2", "/static/icons/lol-mark.svg?v=1", "/static/icons/lol-180.png?v=1", "/static/icons/lol-192.png?v=1", "/static/icons/lol-512.png?v=1"];
+const SHELL = ["/static/css/app.css?v=16", "/static/css/admin.css?v=2", "/static/js/app.js", "/static/js/app-feel.js?v=1", "/static/js/chat.js?v=13", "/static/js/chat-plus.js?v=5", "/static/js/lol-extras.js?v=4", "/static/js/icons.js?v=1", "/static/manifest.webmanifest?v=2", "/static/icons/lol.svg?v=2", "/static/icons/lol-mark.svg?v=1", "/static/icons/lol-180.png?v=1", "/static/icons/lol-192.png?v=1", "/static/icons/lol-512.png?v=1"];
 const PRIVATE_CACHES = [APP_CACHE, MEDIA_CACHE];
 
 self.addEventListener("install", (event) => {

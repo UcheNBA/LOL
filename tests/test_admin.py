@@ -53,41 +53,29 @@ def test_admin_dashboard_requires_staff_role(app):
     assert signed_in_client(app, "owner").get("/admin").status_code == 200
 
 
-def test_admin_email_bootstrap_promotes_existing_account(monkeypatch, tmp_path):
-    monkeypatch.setenv("ADMIN_EMAIL", "owner@example.com")
-    database_uri = f"sqlite:///{tmp_path / 'bootstrap.sqlite'}"
-    configured_app = create_app({
-        "TESTING": True,
-        "WTF_CSRF_ENABLED": False,
-        "SQLALCHEMY_DATABASE_URI": database_uri,
-        "RATELIMIT_ENABLED": False,
-        "SECRET_KEY": "test-secret",
+def test_environment_admin_login_is_separate_from_account_password(app, monkeypatch):
+    monkeypatch.setenv("ADMIN_EMAIL", "owner@example.test")
+    monkeypatch.setenv("ADMIN_PASSWORD", "environment-only-password")
+    client = app.test_client()
+
+    response = client.post("/admin/login", data={
+        "email": "owner@example.test",
+        "password": "environment-only-password",
     })
-    with configured_app.app_context():
-        db.drop_all()
-        db.create_all()
-        user = User(username="bootstrap_owner", email="owner@example.com",
-                    display_name="Bootstrap Owner")
-        user.set_password("correct-horse-battery")
-        db.session.add(user)
-        db.session.commit()
+    assert response.status_code == 302
+    assert response.location.endswith("/admin")
+    assert client.get("/admin").status_code == 200
 
-    # Bootstrap runs at app creation, so this test verifies the query shape
-    # against a real existing account by recreating the app on the same database.
-    configured_app = create_app({
-        "TESTING": True,
-        "WTF_CSRF_ENABLED": False,
-        "SQLALCHEMY_DATABASE_URI": database_uri,
-        "RATELIMIT_ENABLED": False,
-        "SECRET_KEY": "test-secret",
+    wrong_client = app.test_client()
+    wrong = wrong_client.post("/admin/login", data={
+        "email": "owner@example.test",
+        "password": "correct-horse-battery",
     })
-    with configured_app.app_context():
-        promoted = db.session.scalar(db.select(User).where(
-            User.email == "owner@example.com"))
-        assert promoted.admin_role == "admin"
+    assert wrong.status_code == 200
+    assert wrong_client.get("/admin").status_code == 302
 
 
-def test_staff_login_redirects_to_admin(app):
+def test_staff_login_stays_on_normal_app(app):
     owner = app.test_client().post("/auth/login", data={
         "identifier": "owner",
         "password": "correct-horse-battery",
@@ -100,8 +88,8 @@ def test_staff_login_redirects_to_admin(app):
         "identifier": "member",
         "password": "correct-horse-battery",
     })
-    assert owner.location.endswith("/admin")
-    assert moderator.location.endswith("/admin")
+    assert owner.location.endswith("/")
+    assert moderator.location.endswith("/")
     assert member.location.endswith("/")
 
 
