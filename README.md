@@ -86,7 +86,7 @@ Copy `.env.example` to `.env`; the app loads it on startup. Never commit `.env` 
 
 1. Push this project to a Git provider and create a Render **Web Service** from the repository.
 2. Set the build command to `pip install -r requirements.txt`.
-3. Set the start command to `gunicorn --worker-class gthread --workers 1 --threads 100 run:app`.
+3. Set the start command to `gunicorn --worker-class gthread --workers 1 --threads 100 --timeout 120 --log-level info run:app`.
 4. Add a Render PostgreSQL database and set `DATABASE_URL` to its **internal** connection string. The app translates Render's legacy `postgres://` URL form when necessary.
 5. Add a high-entropy `SECRET_KEY`, set `SESSION_COOKIE_SECURE=1`, configure SMTP variables, and set `RATELIMIT_STORAGE_URI` to a Redis URL for shared rate-limit state.
 6. Configure durable media storage before accepting uploads. Set `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, and `R2_BUCKET` for Cloudflare R2; the app also accepts Cloudflare-prefixed R2 variable names. Set `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, and `CLOUDINARY_API_SECRET` for Cloudinary photo uploads. With R2 configured, photos can also use R2 if Cloudinary is unavailable. Keep both services' objects private and do not configure automatic object expiration. `MEDIA_STORAGE_REQUIRED` defaults to `1`, so uploads fail clearly instead of silently landing on ephemeral server disk.

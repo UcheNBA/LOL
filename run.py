@@ -1,8 +1,12 @@
 import os
+import logging
 
 from lol import create_app, socketio
 
+logging.basicConfig(level=logging.INFO)
+logging.getLogger(__name__).info("Starting LOL application")
 app = create_app()
+logging.getLogger(__name__).info("LOL application initialized")
 
 
 if __name__ == "__main__":

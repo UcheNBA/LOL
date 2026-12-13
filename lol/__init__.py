@@ -121,8 +121,11 @@ def create_app(test_config=None):
     register_socket_handlers(socketio)
 
     with app.app_context():
+        app.logger.info(
+            "Creating database tables and applying additive migrations")
         db.create_all()          # creates the new message_star table
         migrate_additive_columns()
+        app.logger.info("Database schema is ready")
         admin_email = os.environ.get("ADMIN_EMAIL", "").strip().lower()
         if admin_email:
             bootstrap_admin = db.session.scalar(
